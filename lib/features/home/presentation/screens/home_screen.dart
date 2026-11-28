@@ -43,12 +43,26 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              'Between Us',
-              style: AppTypography.displaySmall.copyWith(
-                fontSize: 20,
-                color: AppColors.textPrimary,
-              ),
+            Row(
+              children: [
+                Text(
+                  'Between Us',
+                  style: AppTypography.displaySmall.copyWith(
+                    fontSize: 20,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'by Rithik',
+                  style: AppTypography.caption.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accent,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

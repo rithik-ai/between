@@ -1,13 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../core/network/api_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
+
+  @override
+  ConsumerState<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Warm up the cloud server (Render free tier) in the background as soon as user opens app
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(apiClientProvider).warmup();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,13 +64,27 @@ class WelcomeScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            Text(
-                              'Between Us',
-                              style: AppTypography.displaySmall.copyWith(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Between Us',
+                                  style: AppTypography.displaySmall.copyWith(
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  'by Rithik',
+                                  style: AppTypography.caption.copyWith(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.accent,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -100,7 +130,7 @@ class WelcomeScreen extends StatelessWidget {
                                 const Icon(LucideIcons.sparkles, size: 14, color: AppColors.accent),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'A QUIET DIGITAL SANCTUARY',
+                                  'BY RITHIK  •  A QUIET DIGITAL SANCTUARY',
                                   style: AppTypography.monoMeta.copyWith(
                                     fontSize: 10,
                                     letterSpacing: 1.5,
@@ -309,7 +339,7 @@ class WelcomeScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('© 2026 Between Us. All rights reserved.', style: AppTypography.monoMeta.copyWith(fontSize: 10)),
+                        Text('© 2026 Between Us • by Rithik. All rights reserved.', style: AppTypography.monoMeta.copyWith(fontSize: 10)),
                         Row(
                           children: [
                             GestureDetector(

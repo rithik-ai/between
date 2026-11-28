@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 class AppConfig {
   static const String appName = 'Between Us';
+  static const String creator = 'by Rithik';
   static const String tagline = 'A quiet place for loud thoughts.';
 
   /// Optional production API base URL injected at build time:

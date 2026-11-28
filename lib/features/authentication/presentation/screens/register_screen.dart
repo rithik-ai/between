@@ -54,7 +54,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             password: _passwordController.text,
           );
       if (mounted) {
-        context.go('/profile-setup');
+        context.go('/home');
       }
     } catch (e) {
       setState(() {
@@ -87,6 +87,27 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    Text(
+                      'Between Us',
+                      style: AppTypography.monoMeta.copyWith(
+                        fontSize: 12,
+                        letterSpacing: 1.2,
+                        color: AppColors.accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      ' • by Rithik',
+                      style: AppTypography.caption.copyWith(
+                        fontSize: 12,
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 Text(
                   'Claim Your Sanctuary',
                   style: AppTypography.displayMedium,
@@ -230,6 +251,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   onPressed: _handleRegister,
                   isLoading: _isLoading,
                 ),
+                if (_isLoading) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Creating your archive in cloud sanctuary... Please wait',
+                        style: AppTypography.caption.copyWith(color: AppColors.textTertiary),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 20),
                 Center(
                   child: Row(

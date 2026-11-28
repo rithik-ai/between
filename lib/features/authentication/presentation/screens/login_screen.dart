@@ -77,6 +77,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    Text(
+                      'Between Us',
+                      style: AppTypography.monoMeta.copyWith(
+                        fontSize: 12,
+                        letterSpacing: 1.2,
+                        color: AppColors.accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      ' • by Rithik',
+                      style: AppTypography.caption.copyWith(
+                        fontSize: 12,
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 Text(
                   'Welcome Back',
                   style: AppTypography.displayMedium,
@@ -177,6 +198,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: _handleLogin,
                   isLoading: _isLoading,
                 ),
+                if (_isLoading) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Connecting to cloud sanctuary... Please wait',
+                        style: AppTypography.caption.copyWith(color: AppColors.textTertiary),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 24),
                 Center(
                   child: Row(
