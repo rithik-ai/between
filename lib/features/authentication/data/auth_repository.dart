@@ -58,6 +58,7 @@ class AuthRepository {
   Future<UserModel?> getCurrentUser() async {
     final token = await _client.getToken();
     if (token == null) {
+      await _clearLocalUser();
       return null;
     }
 
@@ -66,11 +67,24 @@ class AuthRepository {
       final user = UserModel.fromJson(response['user']);
       await _saveLocalUser(user);
       return user;
-    } catch (_) {
-      // If fetching me fails, check local cache or return null
+    } catch (e) {
+      // If unauthorized (token invalid/expired), clear token and local cache
+      if (e.toString().contains('401') || e.toString().contains('Authentication required') || e.toString().contains('Unauthorized')) {
+        await _client.setToken(null);
+        await _clearLocalUser();
+        return null;
+      }
+      // If other error (e.g. temporary network offline), use local cached user
       final cached = await getLocalUser();
       return cached;
     }
+  }
+
+  Future<void> _clearLocalUser() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(AppConstants.userKey);
+    } catch (_) {}
   }
 
   Future<UserModel> updateProfile({
@@ -80,7 +94,7 @@ class AuthRepository {
   }) async {
     if (avatarPath != null) {
       final file = await http.MultipartFile.fromPath('avatar', avatarPath);
-      final response = await _client.uploadFiles(
+      final response = await _client.uploadFilesPut(
         'users/me',
         fields: {
           if (displayName != null) 'display_name': displayName,
@@ -100,6 +114,22 @@ class AuthRepository {
       await _saveLocalUser(updated);
       return updated;
     }
+  }
+
+  Future<void> forgotPassword(String email) async {
+    await _client.post('auth/forgot-password', body: {'email': email});
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String newPassword,
+    String? token,
+  }) async {
+    await _client.post('auth/reset-password', body: {
+      'email': email,
+      'new_password': newPassword,
+      if (token != null) 'token': token,
+    });
   }
 
   Future<void> logout() async {

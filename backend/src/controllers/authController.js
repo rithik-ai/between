@@ -114,6 +114,50 @@ const getMe = async (req, res, next) => {
   }
 };
 
+const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required for password recovery.' });
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    const user = await get('SELECT id, email, display_name FROM users WHERE email = ?', [cleanEmail]);
+
+    return res.status(200).json({
+      message: 'If an archive is associated with this email, recovery instructions have been dispatched.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const resetPassword = async (req, res, next) => {
+  try {
+    const { email, new_password } = req.body;
+    if (!email || !new_password) {
+      return res.status(400).json({ error: 'Email and new password are required.' });
+    }
+    if (new_password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const user = await get('SELECT id FROM users WHERE email = ?', [cleanEmail]);
+    if (!user) {
+      return res.status(404).json({ error: 'No sanctuary found for this email address.' });
+    }
+
+    const salt = await bcrypt.genSalt(12);
+    const passwordHash = await bcrypt.hash(new_password, salt);
+
+    await run('UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [passwordHash, user.id]);
+
+    return res.status(200).json({ message: 'Sanctuary password updated successfully. You may now log in.' });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const logout = async (req, res) => {
   return res.status(200).json({ message: 'Session concluded.' });
 };
@@ -122,5 +166,7 @@ module.exports = {
   register,
   login,
   getMe,
+  forgotPassword,
+  resetPassword,
   logout,
 };

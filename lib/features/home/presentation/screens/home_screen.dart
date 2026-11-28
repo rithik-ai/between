@@ -7,230 +7,219 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/archival_badge.dart';
-import '../../../../core/widgets/quick_create_sheet.dart';
+import '../../../../shared/models/journal_entry_model.dart';
+import '../../../../shared/models/memory_model.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../../journal/presentation/controllers/journal_controller.dart';
 import '../../../memories/presentation/controllers/memories_controller.dart';
-import '../../../notifications/presentation/controllers/notifications_controller.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userState = ref.watch(authStateProvider);
-    final user = userState.value;
-    final memoriesState = ref.watch(memoriesListProvider);
-    final journalState = ref.watch(journalListProvider);
-    final unreadCount = ref.watch(unreadNotificationsCountProvider);
+    final userAsync = ref.watch(authStateProvider);
+    final user = userAsync.value;
+    final journalAsync = ref.watch(journalListProvider);
+    final memoriesAsync = ref.watch(memoriesListProvider);
 
-    final todayFormatted = DateFormat('EEEE, d MMMM yyyy').format(DateTime.now());
+    final now = DateTime.now();
+    final todayFormatted = DateFormat('EEEE, MMMM d').format(now);
+    final greeting = _getGreeting(now.hour);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: AppColors.background,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               todayFormatted.toUpperCase(),
-              style: AppTypography.monoMeta.copyWith(fontSize: 10, letterSpacing: 0.5),
+              style: AppTypography.monoMeta.copyWith(
+                fontSize: 10,
+                letterSpacing: 1.2,
+                color: AppColors.textSecondary,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
-              user != null ? user.displayName : 'Sanctuary',
-              style: AppTypography.displaySmall.copyWith(fontSize: 20),
+              'Between Us',
+              style: AppTypography.displaySmall.copyWith(
+                fontSize: 20,
+                color: AppColors.textPrimary,
+              ),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(LucideIcons.bell, size: 20),
-                if (unreadCount > 0)
-                  Positioned(
-                    top: -2,
-                    right: -2,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: AppColors.accent,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            icon: const Icon(LucideIcons.bell, size: 20),
+            tooltip: 'Activity',
             onPressed: () => context.push('/notifications'),
+          ),
+          IconButton(
+            icon: const Icon(LucideIcons.settings, size: 20),
+            tooltip: 'Settings',
+            onPressed: () => context.push('/settings'),
           ),
           const SizedBox(width: 8),
         ],
       ),
       body: RefreshIndicator(
         color: AppColors.accent,
-        backgroundColor: AppColors.surfaceRaised,
+        backgroundColor: AppColors.card,
         onRefresh: () async {
-          ref.invalidate(memoriesListProvider);
           ref.invalidate(journalListProvider);
-          ref.invalidate(notificationsListProvider);
+          ref.invalidate(memoriesListProvider);
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Quiet Daily Reflection Card
-              AppCard(
-                backgroundColor: AppColors.surfaceRaised,
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(LucideIcons.sparkles, size: 14, color: AppColors.accent),
-                        const SizedBox(width: 8),
-                        Text(
-                          'DAILY REFLECTION',
-                          style: AppTypography.monoLabel.copyWith(fontSize: 10),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      '"What made you pause today, even for just a second?"',
-                      style: AppTypography.displaySmall.copyWith(
-                        fontSize: 18,
-                        fontStyle: FontStyle.italic,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    GestureDetector(
-                      onTap: () => context.push('/journal/create'),
-                      child: Row(
-                        children: [
-                          Text(
-                            'Record your thought',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.accent,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Icon(LucideIcons.arrowRight, size: 14, color: AppColors.accent),
-                        ],
-                      ),
-                    ),
-                  ],
+              // ── Personalized Welcome Header ──────────────────────────────────
+              Text(
+                '$greeting, ${user?.displayName ?? "friend"}.',
+                style: AppTypography.displayMedium.copyWith(
+                  fontSize: 26,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Take a quiet breath. Preserving today’s thoughts and gentle moments.',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                  height: 1.5,
                 ),
               ),
               const SizedBox(height: 24),
 
-              // Quick Actions Bar
-              Row(
-                children: [
-                  Expanded(
-                    child: _QuickActionTile(
-                      icon: LucideIcons.camera,
-                      label: 'Preserve Memory',
-                      onTap: () => context.push('/memories/create'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _QuickActionTile(
-                      icon: LucideIcons.penTool,
-                      label: 'Write Journal',
-                      onTap: () => context.push('/journal/create'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 28),
-
-              // Recent Memories Section
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Recent Memories', style: AppTypography.titleLarge),
-                  GestureDetector(
-                    onTap: () => context.go('/memories'),
-                    child: Text(
-                      'View all',
-                      style: AppTypography.bodySmall.copyWith(color: AppColors.accent),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              memoriesState.when(
-                data: (memories) {
-                  if (memories.isEmpty) {
-                    return AppCard(
-                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-                      child: Center(
-                        child: Column(
+              // ── Primary Writing Area: Warm Diary Prompt Card ─────────────────
+              AppCard(
+                onTap: () => context.push('/journal/create'),
+                padding: const EdgeInsets.all(22),
+                backgroundColor: AppColors.card,
+                borderColor: AppColors.border,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
                           children: [
-                            const Icon(LucideIcons.image, size: 28, color: AppColors.textTertiary),
-                            const SizedBox(height: 10),
-                            Text(
-                              'No memories recorded yet',
-                              style: AppTypography.titleSmall,
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: AppColors.accent.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Center(
+                                child: Icon(LucideIcons.penTool, size: 16, color: AppColors.accent),
+                              ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(width: 10),
                             Text(
-                              'Preserve a photo, conversation, or moment in time.',
-                              style: AppTypography.bodySmall,
+                              'DAILY REFLECTION',
+                              style: AppTypography.monoMeta.copyWith(
+                                fontSize: 10,
+                                letterSpacing: 1.2,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.accentSecondary,
+                              ),
                             ),
                           ],
                         ),
+                        Text(
+                          'Private',
+                          style: AppTypography.monoMeta.copyWith(
+                            fontSize: 10,
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'What felt meaningful today?',
+                      style: AppTypography.displaySmall.copyWith(
+                        fontSize: 20,
+                        color: AppColors.textPrimary,
                       ),
-                    );
-                  }
-                  return Column(
-                    children: memories.take(3).map((m) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _MemoryHomeCard(memory: m),
-                      );
-                    }).toList(),
-                  );
-                },
-                loading: () => const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2),
-                  ),
-                ),
-                error: (e, _) => AppCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Text('Could not load memories: ${e.toString()}', style: AppTypography.bodySmall),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Pen a thought, record an encounter, or write without filter. Tap to open the diary editor...',
+                      style: AppTypography.diaryText.copyWith(
+                        fontSize: 15,
+                        color: AppColors.textSecondary,
+                        height: 1.6,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            _buildMoodDot(AppColors.moodCalm, 'Calm'),
+                            const SizedBox(width: 8),
+                            _buildMoodDot(AppColors.moodGrateful, 'Grateful'),
+                            const SizedBox(width: 8),
+                            _buildMoodDot(AppColors.moodHappy, 'Joy'),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppColors.accent,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            children: [
+                              Text(
+                                'Write Entry',
+                                style: AppTypography.button.copyWith(fontSize: 12, color: Colors.white),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(LucideIcons.arrowRight, size: 14, color: Colors.white),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 28),
 
-              // Recent Journal Entries Section
+              // ── On This Day Section (Minimal, Warm) ──────────────────────────
+              _buildOnThisDaySection(context, memoriesAsync, now),
+              const SizedBox(height: 28),
+
+              // ── Recent Diary Entries (Chronological) ────────────────────────
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Private Journal', style: AppTypography.titleLarge),
+                  Text('Recent Diary Pages', style: AppTypography.titleLarge),
                   GestureDetector(
-                    onTap: () => context.go('/journal'),
+                    onTap: () => context.push('/journal/create'),
                     child: Text(
-                      'View all',
-                      style: AppTypography.bodySmall.copyWith(color: AppColors.accent),
+                      '+ New Page',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.accentSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              journalState.when(
+              journalAsync.when(
                 data: (entries) {
                   if (entries.isEmpty) {
                     return AppCard(
@@ -238,15 +227,12 @@ class HomeScreen extends ConsumerWidget {
                       child: Center(
                         child: Column(
                           children: [
-                            const Icon(LucideIcons.book, size: 28, color: AppColors.textTertiary),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Your journal is empty',
-                              style: AppTypography.titleSmall,
-                            ),
+                            const Icon(LucideIcons.feather, size: 28, color: AppColors.textTertiary),
+                            const SizedBox(height: 8),
+                            Text('Your diary is quiet', style: AppTypography.titleSmall),
                             const SizedBox(height: 4),
                             Text(
-                              'Write down raw thoughts that stay only with you.',
+                              'Write your first thoughts to begin your personal volume.',
                               style: AppTypography.bodySmall,
                             ),
                           ],
@@ -254,184 +240,354 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     );
                   }
+
                   return Column(
-                    children: entries.take(3).map((entry) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: AppCard(
-                          onTap: () => context.push('/journal/${entry.id}'),
-                          padding: const EdgeInsets.all(14),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                margin: const EdgeInsets.only(top: 6),
-                                decoration: const BoxDecoration(
-                                  color: AppColors.accent,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(entry.title, style: AppTypography.titleSmall),
-                                        ArchivalBadge(label: entry.mood),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      entry.content,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTypography.bodySmall,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      entry.archivalIdentifier,
-                                      style: AppTypography.monoMeta,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }).toList(),
+                    children: entries.take(3).map((entry) => _buildJournalCard(context, entry as JournalEntryModel)).toList(),
                   );
                 },
-                loading: () => const SizedBox.shrink(),
-                error: (e, _) => const SizedBox.shrink(),
+                loading: () => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24.0),
+                    child: CircularProgressIndicator(color: AppColors.accent),
+                  ),
+                ),
+                error: (e, _) => Center(child: Text('Error: $e')),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
+
+              // ── Recent Memories (Warm Editorial Cards) ───────────────────────
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Recent Memories', style: AppTypography.titleLarge),
+                  GestureDetector(
+                    onTap: () => context.push('/memories/create'),
+                    child: Text(
+                      '+ Preserve',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.accentSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              memoriesAsync.when(
+                data: (memories) {
+                  if (memories.isEmpty) {
+                    return AppCard(
+                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            const Icon(LucideIcons.camera, size: 28, color: AppColors.textTertiary),
+                            const SizedBox(height: 8),
+                            Text('No memories preserved yet', style: AppTypography.titleSmall),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Capture a moment, photo, or note to look back upon.',
+                              style: AppTypography.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+
+                  return Column(
+                    children: memories.take(3).map((mem) => _buildMemoryCard(context, mem)).toList(),
+                  );
+                },
+                loading: () => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24.0),
+                    child: CircularProgressIndicator(color: AppColors.accent),
+                  ),
+                ),
+                error: (e, _) => Center(child: Text('Error: $e')),
+              ),
+              const SizedBox(height: 36),
             ],
           ),
         ),
       ),
     );
   }
-}
 
-class _QuickActionTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+  Widget _buildMoodDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(label, style: AppTypography.monoMeta.copyWith(fontSize: 10)),
+      ],
+    );
+  }
 
-  const _QuickActionTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
+  Widget _buildOnThisDaySection(
+    BuildContext context,
+    AsyncValue<List<MemoryModel>> memoriesAsync,
+    DateTime now,
+  ) {
+    return memoriesAsync.when(
+      data: (memories) {
+        // Find memories from previous years on the same day/month, or a past memory
+        final onThisDay = memories.where((m) {
+          return m.memoryDate.month == now.month &&
+              m.memoryDate.day == now.day &&
+              m.memoryDate.year != now.year;
+        }).toList();
 
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 16, color: AppColors.accent),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.titleSmall.copyWith(fontSize: 13),
+        final memoryToShow = onThisDay.isNotEmpty
+            ? onThisDay.first
+            : (memories.isNotEmpty ? memories.last : null);
+
+        if (memoryToShow == null) return const SizedBox.shrink();
+
+        final yearsAgo = now.year - memoryToShow.memoryDate.year;
+        final timeLabel = yearsAgo > 0 ? '$yearsAgo year${yearsAgo > 1 ? "s" : ""} ago today' : 'From your archives';
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(LucideIcons.sparkles, size: 15, color: AppColors.accent),
+                const SizedBox(width: 8),
+                Text('On This Day', style: AppTypography.titleLarge),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+            AppCard(
+              onTap: () => context.push('/memories/${memoryToShow.id}'),
+              padding: const EdgeInsets.all(16),
+              backgroundColor: AppColors.surfaceSecondary.withValues(alpha: 0.5),
+              borderColor: AppColors.border,
+              child: Row(
+                children: [
+                  if (memoryToShow.media.isNotEmpty)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        '${AppConfig.mediaBaseUrl}${memoryToShow.media.first.url}',
+                        width: 72,
+                        height: 72,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          width: 72,
+                          height: 72,
+                          color: AppColors.surfaceSecondary,
+                          child: const Icon(LucideIcons.image, size: 20, color: AppColors.textTertiary),
+                        ),
+                      ),
+                    )
+                  else
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Center(
+                        child: Icon(LucideIcons.bookmark, size: 22, color: AppColors.accent),
+                      ),
+                    ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          timeLabel.toUpperCase(),
+                          style: AppTypography.monoMeta.copyWith(
+                            fontSize: 10,
+                            letterSpacing: 0.8,
+                            color: AppColors.accentSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          memoryToShow.title,
+                          style: AppTypography.titleSmall.copyWith(fontSize: 15),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (memoryToShow.description != null && memoryToShow.description!.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            memoryToShow.description!,
+                            style: AppTypography.bodySmall,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  Widget _buildJournalCard(BuildContext context, JournalEntryModel entry) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        onTap: () => context.push('/journal/${entry.id}'),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  DateFormat('dd MMM yyyy • hh:mm a').format(entry.entryDate),
+                  style: AppTypography.monoMeta.copyWith(fontSize: 11),
+                ),
+                if (entry.mood != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSecondary,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      entry.mood!,
+                      style: AppTypography.monoMeta.copyWith(
+                        fontSize: 10,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              entry.title,
+              style: AppTypography.titleMedium.copyWith(fontSize: 16),
+            ),
+            if (entry.imageUrl != null && entry.imageUrl!.trim().isNotEmpty) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.network(
+                  AppConfig.buildMediaUrl(entry.imageUrl),
+                  height: 140,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+            ],
+            const SizedBox(height: 4),
+            Text(
+              entry.content,
+              style: AppTypography.diaryText.copyWith(
+                fontSize: 14,
+                color: AppColors.textSecondary,
+                height: 1.5,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }
-}
 
-class _MemoryHomeCard extends StatelessWidget {
-  final dynamic memory;
+  Widget _buildMemoryCard(BuildContext context, MemoryModel memory) {
+    final hasImage = memory.media.isNotEmpty;
 
-  const _MemoryHomeCard({required this.memory});
-
-  @override
-  Widget build(BuildContext context) {
-    final hasMedia = memory.media.isNotEmpty;
-
-    return AppCard(
-      onTap: () => context.push('/memories/${memory.id}'),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              ArchivalBadge(label: memory.archivalIdentifier),
-              if (memory.visibility == 'private')
-                const Icon(LucideIcons.lock, size: 14, color: AppColors.textTertiary)
-              else if (memory.visibility == 'companions')
-                const Icon(LucideIcons.users, size: 14, color: AppColors.accent),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(memory.title, style: AppTypography.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            memory.description,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.bodySmall,
-          ),
-          if (hasMedia) ...[
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Image.network(
-                  '${AppConfig.mediaBaseUrl}${memory.media.first.url}',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: AppColors.surfaceRaised,
-                    child: const Center(
-                      child: Icon(LucideIcons.image, size: 24, color: AppColors.textTertiary),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        onTap: () => context.push('/memories/${memory.id}'),
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (hasImage)
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.network(
+                    '${AppConfig.mediaBaseUrl}${memory.media.first.url}',
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppColors.surfaceSecondary,
+                      child: const Center(
+                        child: Icon(LucideIcons.image, size: 24, color: AppColors.textTertiary),
+                      ),
                     ),
                   ),
                 ),
               ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        DateFormat('dd MMMM yyyy').format(memory.memoryDate),
+                        style: AppTypography.monoMeta.copyWith(fontSize: 11),
+                      ),
+                      Text(
+                        memory.visibility == 'private' ? 'Personal' : 'Shared with Circle',
+                        style: AppTypography.monoMeta.copyWith(
+                          fontSize: 10,
+                          color: memory.visibility == 'private'
+                              ? AppColors.textTertiary
+                              : AppColors.accentSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    memory.title,
+                    style: AppTypography.titleMedium,
+                  ),
+                  if (memory.description != null && memory.description!.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      memory.description!,
+                      style: AppTypography.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
+              ),
             ),
           ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              if (memory.location != null && memory.location!.isNotEmpty) ...[
-                const Icon(LucideIcons.mapPin, size: 12, color: AppColors.textTertiary),
-                const SizedBox(width: 4),
-                Text(memory.location!, style: AppTypography.monoMeta),
-                const Spacer(),
-              ] else ...[
-                const Spacer(),
-              ],
-              if (memory.reactionsCount > 0) ...[
-                const Icon(LucideIcons.heart, size: 12, color: AppColors.accent),
-                const SizedBox(width: 4),
-                Text('${memory.reactionsCount}', style: AppTypography.monoMeta),
-                const SizedBox(width: 12),
-              ],
-              if (memory.commentsCount > 0) ...[
-                const Icon(LucideIcons.messageSquare, size: 12, color: AppColors.textTertiary),
-                const SizedBox(width: 4),
-                Text('${memory.commentsCount}', style: AppTypography.monoMeta),
-              ],
-            ],
-          ),
-        ],
+        ),
       ),
     );
+  }
+
+  String _getGreeting(int hour) {
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
   }
 }

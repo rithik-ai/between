@@ -39,6 +39,10 @@ class CompanionsRepository {
     await _client.post('companions/requests/$requestId/reject');
   }
 
+  Future<void> cancelRequest(int requestId) async {
+    await _client.delete('companions/requests/$requestId');
+  }
+
   Future<void> removeCompanion(int companionId) async {
     await _client.delete('companions/$companionId');
   }

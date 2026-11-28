@@ -59,6 +59,16 @@ class CompanionsNotifier extends StateNotifier<AsyncValue<void>> {
     }
   }
 
+  Future<void> cancelRequest(int requestId) async {
+    try {
+      await _repo.cancelRequest(requestId);
+      _ref.invalidate(companionRequestsProvider);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      rethrow;
+    }
+  }
+
   Future<void> removeCompanion(int companionId) async {
     try {
       await _repo.removeCompanion(companionId);

@@ -7,7 +7,7 @@ const storage = multer.diskStorage({
     cb(null, os.tmpdir());
   },
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
+    const ext = path.extname(file.originalname || '') || '.jpg';
     cb(null, `bu_${Date.now()}_${Math.random().toString(36).substring(2, 8)}${ext}`);
   },
 });
@@ -18,12 +18,18 @@ const fileFilter = (req, file, cb) => {
     'image/png',
     'image/webp',
     'image/gif',
+    'image/heic',
+    'image/heif',
     'video/mp4',
     'video/quicktime',
     'video/webm',
+    'application/octet-stream',
   ];
 
-  if (allowedMimes.includes(file.mimetype)) {
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.heif', '.mp4', '.mov', '.webm', ''];
+
+  if (allowedMimes.includes(file.mimetype) || allowedExts.includes(ext)) {
     cb(null, true);
   } else {
     cb(new Error(`Unsupported media format: ${file.mimetype}. Only images and videos are permitted.`));
@@ -40,3 +46,4 @@ const upload = multer({
 });
 
 module.exports = upload;
+

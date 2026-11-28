@@ -279,7 +279,29 @@ const getSharedMemories = async (req, res, next) => {
   }
 };
 
+const cancelRequest = async (req, res, next) => {
+  try {
+    const currentUserId = req.user.id;
+    const requestId = req.params.id;
+
+    const request = await get(
+      'SELECT * FROM companion_requests WHERE id = ? AND sender_id = ? AND status = \'pending\'',
+      [requestId, currentUserId]
+    );
+
+    if (!request) {
+      return res.status(404).json({ error: 'Sent request not found.' });
+    }
+
+    await run('DELETE FROM companion_requests WHERE id = ?', [requestId]);
+    return res.status(200).json({ message: 'Request cancelled.' });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
+  cancelRequest,
   getCompanions,
   getRequests,
   sendRequest,

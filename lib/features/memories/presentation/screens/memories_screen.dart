@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_empty_state.dart';
-import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/archival_badge.dart';
+import '../../../../shared/models/journal_entry_model.dart';
 import '../../../../shared/models/memory_model.dart';
+import '../../../authentication/presentation/controllers/auth_controller.dart';
+import '../../../journal/presentation/controllers/journal_controller.dart';
 import '../controllers/memories_controller.dart';
 
 class MemoriesScreen extends ConsumerStatefulWidget {
@@ -19,323 +21,365 @@ class MemoriesScreen extends ConsumerStatefulWidget {
   ConsumerState<MemoriesScreen> createState() => _MemoriesScreenState();
 }
 
-class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
-  final _searchController = TextEditingController();
+class _MemoriesScreenState extends ConsumerState<MemoriesScreen> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
 
   @override
   void dispose() {
-    _searchController.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final filter = ref.watch(memoriesFilterProvider);
     final memoriesAsync = ref.watch(memoriesListProvider);
+    final sharedThoughtsAsync = ref.watch(sharedWithMeThoughtsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text('Archive Timeline', style: AppTypography.displaySmall),
+        backgroundColor: AppColors.background,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'CHRONOLOGICAL ARCHIVE',
+              style: AppTypography.monoMeta.copyWith(
+                fontSize: 9,
+                letterSpacing: 1.5,
+                color: AppColors.accentSecondary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text('Memories & Moments', style: AppTypography.displaySmall.copyWith(fontSize: 20)),
+          ],
+        ),
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.plus, size: 20),
+            icon: const Icon(LucideIcons.plus, size: 22, color: AppColors.accentSecondary),
+            tooltip: 'Preserve Memory',
             onPressed: () => context.push('/memories/create'),
           ),
           const SizedBox(width: 8),
         ],
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: AppColors.accent,
+          indicatorWeight: 2,
+          labelColor: AppColors.textPrimary,
+          unselectedLabelColor: AppColors.textTertiary,
+          labelStyle: AppTypography.titleSmall.copyWith(fontSize: 13),
+          tabs: const [
+            Tab(text: 'My Archives'),
+            Tab(text: 'Shared With Me'),
+          ],
+        ),
       ),
-      body: Column(
+      body: TabBarView(
+        controller: _tabController,
         children: [
-          // Search & Filter header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            child: AppTextField(
-              controller: _searchController,
-              hintText: 'Search memories, locations, or stories...',
-              prefixIcon: const Icon(LucideIcons.search, size: 18, color: AppColors.textTertiary),
-              onChanged: (val) {
-                ref.read(memoriesFilterProvider.notifier).update(
-                      (s) => s.copyWith(search: val.trim()),
-                    );
-              },
-            ),
-          ),
-          // Filter Chips Row
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-            child: Row(
-              children: [
-                _FilterChip(
-                  label: 'All Memories',
-                  isSelected: filter.visibility == null,
-                  onTap: () {
-                    ref.read(memoriesFilterProvider.notifier).update(
-                          (s) => s.copyWith(visibility: null),
-                        );
-                  },
-                ),
-                const SizedBox(width: 8),
-                _FilterChip(
-                  label: 'Private',
-                  icon: LucideIcons.lock,
-                  isSelected: filter.visibility == 'private',
-                  onTap: () {
-                    ref.read(memoriesFilterProvider.notifier).update(
-                          (s) => s.copyWith(visibility: 'private'),
-                        );
-                  },
-                ),
-                const SizedBox(width: 8),
-                _FilterChip(
-                  label: 'Shared with Companions',
-                  icon: LucideIcons.users,
-                  isSelected: filter.visibility == 'companions',
-                  onTap: () {
-                    ref.read(memoriesFilterProvider.notifier).update(
-                          (s) => s.copyWith(visibility: 'companions'),
-                        );
-                  },
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 12),
-          // Timeline list
-          Expanded(
-            child: RefreshIndicator(
-              color: AppColors.accent,
-              onRefresh: () async {
-                ref.invalidate(memoriesListProvider);
-              },
-              child: memoriesAsync.when(
-                data: (memories) {
-                  if (memories.isEmpty) {
-                    return AppEmptyState(
-                      icon: LucideIcons.archive,
-                      title: 'No memories found',
-                      description: 'Start preserving your lived moments or adjust your search filter.',
-                      actionLabel: 'Preserve New Memory',
-                      onAction: () => context.push('/memories/create'),
-                    );
-                  }
-
-                  return ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                    itemCount: memories.length,
-                    itemBuilder: (context, index) {
-                      final memory = memories[index];
-                      final isLast = index == memories.length - 1;
-                      return _TimelineItem(
-                        memory: memory,
-                        isLast: isLast,
-                      );
-                    },
-                  );
-                },
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2),
-                ),
-                error: (e, _) => Center(
-                  child: Text('Error loading archive: ${e.toString()}', style: AppTypography.bodySmall),
-                ),
-              ),
-            ),
-          ),
+          // Tab 1: All My Memories Timeline
+          _buildMyMemoriesView(memoriesAsync),
+          // Tab 2: Shared With Me (Both shared memories and shared thoughts from friends!)
+          _buildSharedWithMeView(memoriesAsync, sharedThoughtsAsync),
         ],
       ),
     );
   }
-}
 
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final IconData? icon;
-  final bool isSelected;
-  final VoidCallback onTap;
+  Widget _buildMyMemoriesView(AsyncValue<List<MemoryModel>> memoriesAsync) {
+    return RefreshIndicator(
+      color: AppColors.accent,
+      onRefresh: () async => ref.invalidate(memoriesListProvider),
+      child: memoriesAsync.when(
+        data: (memories) {
+          if (memories.isEmpty) {
+            return AppEmptyState(
+              icon: LucideIcons.archive,
+              title: 'Your timeline is empty',
+              description: 'Preserve your photographs, stories, and thoughts into your memory archive.',
+              actionText: 'Preserve First Memory',
+              onAction: () => context.push('/memories/create'),
+            );
+          }
 
-  const _FilterChip({
-    required this.label,
-    this.icon,
-    required this.isSelected,
-    required this.onTap,
-  });
+          final grouped = <String, List<MemoryModel>>{};
+          for (final m in memories) {
+            final key = DateFormat('MMMM yyyy').format(m.memoryDate);
+            grouped.putIfAbsent(key, () => []).add(m);
+          }
 
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.accent : AppColors.surfaceSecondary,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected ? AppColors.accent : AppColors.border,
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 13,
-                color: isSelected ? AppColors.textInverse : AppColors.textSecondary,
+          return ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            itemCount: grouped.length,
+            itemBuilder: (ctx, idx) {
+              final monthKey = grouped.keys.elementAt(idx);
+              final monthMemories = grouped[monthKey]!;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        Text(
+                          monthKey.toUpperCase(),
+                          style: AppTypography.monoMeta.copyWith(
+                            fontSize: 11,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.accentSecondary,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: Container(height: 0.5, color: AppColors.border)),
+                      ],
+                    ),
+                  ),
+                  ...monthMemories.map((m) => _buildTimelineItem(m)),
+                ],
+              );
+            },
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
+        error: (e, _) => Center(child: Text('Error: $e')),
+      ),
+    );
+  }
+
+  Widget _buildSharedWithMeView(
+    AsyncValue<List<MemoryModel>> memoriesAsync,
+    AsyncValue<List<JournalEntryModel>> sharedThoughtsAsync,
+  ) {
+    final user = ref.watch(authStateProvider).value;
+
+    return RefreshIndicator(
+      color: AppColors.accent,
+      onRefresh: () async {
+        ref.invalidate(memoriesListProvider);
+        ref.invalidate(sharedWithMeThoughtsProvider);
+      },
+      child: Builder(
+        builder: (context) {
+          if (sharedThoughtsAsync.isLoading && !sharedThoughtsAsync.hasValue) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: CircularProgressIndicator(color: AppColors.accent),
               ),
-              const SizedBox(width: 6),
+            );
+          }
+
+          final sharedMemories = (memoriesAsync.value ?? []).where((m) => m.visibility != 'private').toList();
+          final sharedThoughts = sharedThoughtsAsync.value ?? [];
+
+          if (sharedMemories.isEmpty && sharedThoughts.isEmpty) {
+            return const AppEmptyState(
+              icon: LucideIcons.users,
+              title: 'No shared moments yet',
+              description: 'When you or friends in your circle share thoughts or memories, they will appear quietly here.',
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            children: [
+              if (sharedThoughts.isNotEmpty) ...[
+                Row(
+                  children: [
+                    const Icon(LucideIcons.feather, size: 15, color: AppColors.accentSecondary),
+                    const SizedBox(width: 8),
+                    Text('Shared Thoughts & Reflections', style: AppTypography.titleMedium),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ...sharedThoughts.map((t) => _buildSharedThoughtCard(t, user?.id)),
+                const SizedBox(height: 20),
+              ],
+              if (sharedMemories.isNotEmpty) ...[
+                Row(
+                  children: [
+                    const Icon(LucideIcons.camera, size: 15, color: AppColors.accentSecondary),
+                    const SizedBox(width: 8),
+                    Text('Shared Memories', style: AppTypography.titleMedium),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ...sharedMemories.map((m) => _buildTimelineItem(m)),
+              ],
             ],
-            Text(
-              label,
-              style: AppTypography.monoMeta.copyWith(
-                color: isSelected ? AppColors.textInverse : AppColors.textSecondary,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSharedThoughtCard(JournalEntryModel thought, int? currentUserId) {
+    final isMe = currentUserId != null && thought.userId == currentUserId;
+    final authorName = isMe
+        ? 'You'
+        : (thought.authorDisplayName ?? thought.authorUsername ?? 'Friend');
+    final shareSubtitle = isMe
+        ? (thought.sharingType == 'selected'
+            ? 'You shared with selected friends'
+            : 'You shared with your circle')
+        : '$authorName shared a thought';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        onTap: () => context.push('/journal/${thought.id}'),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 14,
+                  backgroundColor: AppColors.surfaceSecondary,
+                  backgroundImage: (thought.authorAvatarUrl != null && thought.authorAvatarUrl!.isNotEmpty)
+                      ? NetworkImage(AppConfig.buildMediaUrl(thought.authorAvatarUrl))
+                      : null,
+                  child: (thought.authorAvatarUrl == null || thought.authorAvatarUrl!.isEmpty)
+                      ? Text(authorName[0].toUpperCase(), style: AppTypography.monoMeta.copyWith(fontSize: 10, color: AppColors.textPrimary))
+                      : null,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    shareSubtitle,
+                    style: AppTypography.titleSmall.copyWith(fontSize: 13),
+                  ),
+                ),
+                Text(
+                  DateFormat('dd MMM').format(thought.entryDate),
+                  style: AppTypography.monoMeta.copyWith(fontSize: 10),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(thought.title, style: AppTypography.titleSmall.copyWith(fontSize: 15)),
+            if (thought.imageUrl != null && thought.imageUrl!.trim().isNotEmpty) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.network(
+                  AppConfig.buildMediaUrl(thought.imageUrl),
+                  height: 190,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    height: 140,
+                    width: double.infinity,
+                    color: AppColors.surfaceSecondary,
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(LucideIcons.image, size: 24, color: AppColors.textTertiary),
+                          const SizedBox(height: 4),
+                          Text('Photo attached', style: AppTypography.monoMeta.copyWith(fontSize: 10, color: AppColors.textTertiary)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
+            ],
+            const SizedBox(height: 6),
+            Text(
+              thought.content,
+              style: AppTypography.diaryText.copyWith(fontSize: 14, color: AppColors.textSecondary),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
       ),
     );
   }
-}
 
-class _TimelineItem extends StatelessWidget {
-  final MemoryModel memory;
-  final bool isLast;
+  Widget _buildTimelineItem(MemoryModel memory) {
+    final hasImage = memory.media.isNotEmpty;
 
-  const _TimelineItem({required this.memory, required this.isLast});
-
-  @override
-  Widget build(BuildContext context) {
-    final hasMedia = memory.media.isNotEmpty;
-
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Timeline spine
-          Column(
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: AppColors.accent,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.background, width: 2),
-                ),
-              ),
-              if (!isLast)
-                Expanded(
-                  child: Container(
-                    width: 1.5,
-                    color: AppColors.borderStrong,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: AppCard(
+        onTap: () => context.push('/memories/${memory.id}'),
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (hasImage)
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.network(
+                    '${AppConfig.mediaBaseUrl}${memory.media.first.url}',
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppColors.surfaceSecondary,
+                      child: const Center(
+                        child: Icon(LucideIcons.image, size: 24, color: AppColors.textTertiary),
+                      ),
+                    ),
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(width: 14),
-          // Content card
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: AppCard(
-                onTap: () => context.push('/memories/${memory.id}'),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        ArchivalBadge(label: memory.archivalIdentifier),
-                        if (memory.visibility == 'private')
-                          const Icon(LucideIcons.lock, size: 14, color: AppColors.textTertiary)
-                        else if (memory.visibility == 'companions')
-                          const Icon(LucideIcons.users, size: 14, color: AppColors.accent),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      memory.title,
-                      style: AppTypography.displaySmall.copyWith(fontSize: 19),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      memory.description,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodyMedium,
-                    ),
-                    if (hasMedia) ...[
-                      const SizedBox(height: 14),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: AspectRatio(
-                          aspectRatio: 16 / 9,
-                          child: Image.network(
-                            '${AppConfig.mediaBaseUrl}${memory.media.first.url}',
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              color: AppColors.surfaceRaised,
-                              child: const Center(
-                                child: Icon(LucideIcons.image, size: 28, color: AppColors.textTertiary),
-                              ),
-                            ),
-                          ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        DateFormat('EEEE, d MMM').format(memory.memoryDate),
+                        style: AppTypography.monoMeta.copyWith(fontSize: 11),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceSecondary,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          memory.visibility == 'private' ? 'Private' : 'Circle',
+                          style: AppTypography.monoMeta.copyWith(fontSize: 10, color: AppColors.textPrimary),
                         ),
                       ),
                     ],
-                    if (memory.tags.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: memory.tags.map((t) {
-                          return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceRaised,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: AppColors.borderSubtle, width: 0.5),
-                            ),
-                            child: Text('#$t', style: AppTypography.monoMeta.copyWith(fontSize: 10)),
-                          );
-                        }).toList(),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        if (memory.location != null && memory.location!.isNotEmpty) ...[
-                          const Icon(LucideIcons.mapPin, size: 12, color: AppColors.textTertiary),
-                          const SizedBox(width: 4),
-                          Text(memory.location!, style: AppTypography.monoMeta),
-                          const Spacer(),
-                        ] else ...[
-                          const Spacer(),
-                        ],
-                        if (memory.reactionsCount > 0) ...[
-                          const Icon(LucideIcons.heart, size: 12, color: AppColors.accent),
-                          const SizedBox(width: 4),
-                          Text('${memory.reactionsCount}', style: AppTypography.monoMeta),
-                          const SizedBox(width: 10),
-                        ],
-                        if (memory.commentsCount > 0) ...[
-                          const Icon(LucideIcons.messageSquare, size: 12, color: AppColors.textTertiary),
-                          const SizedBox(width: 4),
-                          Text('${memory.commentsCount}', style: AppTypography.monoMeta),
-                        ],
-                      ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    memory.title,
+                    style: AppTypography.titleMedium.copyWith(fontSize: 16),
+                  ),
+                  if (memory.description != null && memory.description!.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      memory.description!,
+                      style: AppTypography.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                ),
+                ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

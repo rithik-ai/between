@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: between-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 30d
+      - key: SUPABASE_URL
+        value: https://vqpdujqiszpfjinvrbbg.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        value: sb_publishable_j1qhHGhYs20Sdhdar6Fa3w_SqcIw85t
+      - key: ALLOWED_ORIGINS
+        value: "*"

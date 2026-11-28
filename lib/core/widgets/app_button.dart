@@ -7,8 +7,8 @@ enum AppButtonVariant { primary, secondary, outline, text }
 class AppButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
-  final bool isLoading;
   final AppButtonVariant variant;
+  final bool isLoading;
   final IconData? icon;
   final double? width;
   final double height;
@@ -17,8 +17,8 @@ class AppButton extends StatelessWidget {
     super.key,
     required this.text,
     this.onPressed,
-    this.isLoading = false,
     this.variant = AppButtonVariant.primary,
+    this.isLoading = false,
     this.icon,
     this.width,
     this.height = 48,
@@ -28,76 +28,66 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     Color bg;
     Color fg;
-    BorderSide border;
+    BorderSide side = BorderSide.none;
 
     switch (variant) {
       case AppButtonVariant.primary:
         bg = AppColors.accent;
         fg = AppColors.textInverse;
-        border = BorderSide.none;
         break;
       case AppButtonVariant.secondary:
-        bg = AppColors.surfaceRaised;
+        bg = AppColors.surfaceSecondary;
         fg = AppColors.textPrimary;
-        border = const BorderSide(color: AppColors.border, width: 1);
         break;
       case AppButtonVariant.outline:
         bg = Colors.transparent;
         fg = AppColors.textPrimary;
-        border = const BorderSide(color: AppColors.borderStrong, width: 1);
+        side = const BorderSide(color: AppColors.borderStrong, width: 1);
         break;
       case AppButtonVariant.text:
         bg = Colors.transparent;
-        fg = AppColors.accent;
-        border = BorderSide.none;
+        fg = AppColors.accentSecondary;
         break;
     }
-
-    final isInteractive = onPressed != null && !isLoading;
 
     return SizedBox(
       width: width,
       height: height,
-      child: Material(
-        color: isInteractive ? bg : bg.withOpacity(0.5),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: border,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: isInteractive ? onPressed : null,
-          splashColor: Colors.white.withOpacity(0.08),
-          highlightColor: Colors.white.withOpacity(0.04),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Center(
-              child: isLoading
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(fg),
-                      ),
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (icon != null) ...[
-                          Icon(icon, size: 18, color: fg),
-                          const SizedBox(width: 8),
-                        ],
-                        Text(
-                          text,
-                          style: AppTypography.button.copyWith(color: fg),
-                        ),
-                      ],
-                    ),
-            ),
+      child: ElevatedButton(
+        onPressed: isLoading ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: fg,
+          elevation: 0,
+          side: side,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
+        child: isLoading
+            ? SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: fg,
+                ),
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 18, color: fg),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(
+                    text,
+                    style: AppTypography.button.copyWith(color: fg),
+                  ),
+                ],
+              ),
       ),
     );
   }

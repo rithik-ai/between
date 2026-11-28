@@ -172,4 +172,28 @@ class ApiClient {
       throw const NetworkException();
     }
   }
+
+  /// Multipart file upload using PUT (e.g. profile update with avatar)
+  Future<dynamic> uploadFilesPut(
+    String path, {
+    Map<String, String>? fields,
+    List<http.MultipartFile>? files,
+  }) async {
+    try {
+      final request = http.MultipartRequest('PUT', _uri(path));
+      final token = await getToken();
+      if (token != null) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+      if (fields != null) request.fields.addAll(fields);
+      if (files != null) request.files.addAll(files);
+      final streamedResponse = await _client.send(request);
+      final response = await http.Response.fromStream(streamedResponse);
+      return _processResponse(response);
+    } on SocketException {
+      throw const NetworkException();
+    } on http.ClientException {
+      throw const NetworkException();
+    }
+  }
 }

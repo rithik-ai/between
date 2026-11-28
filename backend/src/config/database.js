@@ -103,9 +103,29 @@ const initSchema = async () => {
       mood TEXT DEFAULT 'Reflective',
       is_draft INTEGER DEFAULT 0,
       is_private INTEGER DEFAULT 1,
+      sharing_type TEXT DEFAULT 'private', -- 'private', 'friends', 'selected'
       entry_date DATETIME NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // Migration for existing databases: ensure sharing_type & image_url columns exist
+  try {
+    await run(`ALTER TABLE journal_entries ADD COLUMN sharing_type TEXT DEFAULT 'private'`);
+  } catch (err) {}
+  try {
+    await run(`ALTER TABLE journal_entries ADD COLUMN image_url TEXT`);
+  } catch (err) {}
+
+  // Journal Shares Table (for sharing with specific companions/friends)
+  await run(`
+    CREATE TABLE IF NOT EXISTS journal_shares (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entry_id INTEGER NOT NULL REFERENCES journal_entries(id) ON DELETE CASCADE,
+      shared_with_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(entry_id, shared_with_user_id)
     )
   `);
 
@@ -169,6 +189,68 @@ const initSchema = async () => {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  // Posts Table (public social feed posts between friends)
+  await run(`
+    CREATE TABLE IF NOT EXISTS posts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      caption TEXT,
+      image_url TEXT,
+      likes_count INTEGER DEFAULT 0,
+      comments_count INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // Post Likes Table
+  await run(`
+    CREATE TABLE IF NOT EXISTS post_likes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(post_id, user_id)
+    )
+  `);
+
+  // Post Comments Table
+  await run(`
+    CREATE TABLE IF NOT EXISTS post_comments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      content TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // Stories Table (expire after 24h)
+  await run(`
+    CREATE TABLE IF NOT EXISTS stories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      image_url TEXT NOT NULL,
+      caption TEXT,
+      expires_at DATETIME NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // Story Views Table
+  await run(`
+    CREATE TABLE IF NOT EXISTS story_views (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      story_id INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+      viewer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      viewed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(story_id, viewer_id)
+    )
+  `);
+
+  // Cancel sent request support (add index on sender_id)
+  await run(`CREATE INDEX IF NOT EXISTS idx_requests_sender ON companion_requests(sender_id)`);
 
   // Indexes for performance
   await run(`CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)`);

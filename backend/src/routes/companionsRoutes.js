@@ -10,6 +10,7 @@ router.get('/requests', companionsController.getRequests);
 router.post('/requests', companionsController.sendRequest);
 router.post('/requests/:id/accept', companionsController.acceptRequest);
 router.post('/requests/:id/reject', companionsController.rejectRequest);
+router.delete('/requests/:id', companionsController.cancelRequest);
 router.delete('/:id', companionsController.removeCompanion);
 
 router.get('/search', companionsController.searchUsers);

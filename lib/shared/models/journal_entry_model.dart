@@ -1,47 +1,57 @@
-import 'package:intl/intl.dart';
-
 class JournalEntryModel {
   final int id;
   final int userId;
   final String title;
   final String content;
-  final String mood;
-  final bool isDraft;
+  final String? mood;
+  final String? imageUrl;
   final bool isPrivate;
+  final bool isDraft;
+  final String sharingType; // 'private', 'friends', 'selected'
+  final List<dynamic>? sharedWith;
+  final String? authorUsername;
+  final String? authorDisplayName;
+  final String? authorAvatarUrl;
   final DateTime entryDate;
   final DateTime createdAt;
   final DateTime? updatedAt;
+  final bool isSynced; // Local offline indicator
 
   JournalEntryModel({
     required this.id,
     required this.userId,
     required this.title,
     required this.content,
-    required this.mood,
-    this.isDraft = false,
+    this.mood,
+    this.imageUrl,
     this.isPrivate = true,
+    this.isDraft = false,
+    this.sharingType = 'private',
+    this.sharedWith,
+    this.authorUsername,
+    this.authorDisplayName,
+    this.authorAvatarUrl,
     required this.entryDate,
     required this.createdAt,
     this.updatedAt,
+    this.isSynced = true,
   });
-
-  String get archivalIdentifier {
-    final code = 'JRN-${id.toString().padLeft(3, '0')}';
-    final dateStr = DateFormat('dd MMM yyyy').format(entryDate).toUpperCase();
-    return '[$code] • $dateStr';
-  }
 
   factory JournalEntryModel.fromJson(Map<String, dynamic> json) {
     return JournalEntryModel(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
-      userId: json['user_id'] is int
-          ? json['user_id']
-          : int.tryParse(json['user_id']?.toString() ?? '0') ?? 0,
+      userId: json['user_id'] is int ? json['user_id'] : int.tryParse(json['user_id'].toString()) ?? 0,
       title: json['title'] ?? '',
       content: json['content'] ?? '',
-      mood: json['mood'] ?? 'Reflective',
-      isDraft: json['is_draft'] == 1 || json['is_draft'] == true || json['isDraft'] == true,
-      isPrivate: json['is_private'] == null ? true : (json['is_private'] == 1 || json['is_private'] == true),
+      mood: json['mood'],
+      imageUrl: json['image_url'],
+      isPrivate: json['is_private'] == 1 || json['is_private'] == true,
+      isDraft: json['is_draft'] == 1 || json['is_draft'] == true,
+      sharingType: json['sharing_type'] ?? (json['is_private'] == 0 ? 'friends' : 'private'),
+      sharedWith: json['shared_with'] as List<dynamic>?,
+      authorUsername: json['author_username'],
+      authorDisplayName: json['author_display_name'],
+      authorAvatarUrl: json['author_avatar_url'],
       entryDate: json['entry_date'] != null
           ? DateTime.tryParse(json['entry_date'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -51,6 +61,7 @@ class JournalEntryModel {
       updatedAt: json['updated_at'] != null
           ? DateTime.tryParse(json['updated_at'].toString())
           : null,
+      isSynced: json['is_synced'] != false,
     );
   }
 
@@ -61,10 +72,54 @@ class JournalEntryModel {
       'title': title,
       'content': content,
       'mood': mood,
-      'is_draft': isDraft,
-      'is_private': isPrivate,
+      'image_url': imageUrl,
+      'is_private': isPrivate ? 1 : 0,
+      'is_draft': isDraft ? 1 : 0,
+      'sharing_type': sharingType,
+      'shared_with': sharedWith,
+      'author_username': authorUsername,
+      'author_display_name': authorDisplayName,
+      'author_avatar_url': authorAvatarUrl,
       'entry_date': entryDate.toIso8601String(),
       'created_at': createdAt.toIso8601String(),
+      'is_synced': isSynced,
     };
   }
+
+  JournalEntryModel copyWith({
+    int? id,
+    int? userId,
+    String? title,
+    String? content,
+    String? mood,
+    String? imageUrl,
+    bool? isPrivate,
+    bool? isDraft,
+    String? sharingType,
+    List<dynamic>? sharedWith,
+    DateTime? entryDate,
+    bool? isSynced,
+  }) {
+    return JournalEntryModel(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      title: title ?? this.title,
+      content: content ?? this.content,
+      mood: mood ?? this.mood,
+      imageUrl: imageUrl ?? this.imageUrl,
+      isPrivate: isPrivate ?? this.isPrivate,
+      isDraft: isDraft ?? this.isDraft,
+      sharingType: sharingType ?? this.sharingType,
+      sharedWith: sharedWith ?? this.sharedWith,
+      authorUsername: authorUsername,
+      authorDisplayName: authorDisplayName,
+      authorAvatarUrl: authorAvatarUrl,
+      entryDate: entryDate ?? this.entryDate,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      isSynced: isSynced ?? this.isSynced,
+    );
+  }
+
+  String get shortRefCode => 'JRN-${id.toString().padLeft(3, '0')}';
 }

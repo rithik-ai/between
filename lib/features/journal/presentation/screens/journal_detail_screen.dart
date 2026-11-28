@@ -3,44 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/archival_badge.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../controllers/journal_controller.dart';
 
 class JournalDetailScreen extends ConsumerWidget {
   final int entryId;
 
   const JournalDetailScreen({super.key, required this.entryId});
-
-  Future<void> _deleteEntry(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceRaised,
-        title: Text('Burn this Page?', style: AppTypography.titleLarge),
-        content: Text(
-          'This private journal entry will be permanently deleted from your sanctuary.',
-          style: AppTypography.bodyMedium,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Keep', style: AppTypography.bodySmall),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Delete', style: AppTypography.bodySmall.copyWith(color: AppColors.error)),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      await ref.read(journalNotifierProvider.notifier).deleteEntry(entryId);
-      if (context.mounted) context.pop();
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,21 +21,60 @@ class JournalDetailScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: AppColors.background,
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft, size: 20),
           onPressed: () => context.pop(),
         ),
         actions: [
           IconButton(
+            icon: const Icon(LucideIcons.pencil, size: 18),
+            tooltip: 'Edit Page',
+            onPressed: () {
+              context.push('/journal/edit/$entryId');
+            },
+          ),
+          IconButton(
             icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.error),
-            onPressed: () => _deleteEntry(context, ref),
+            tooltip: 'Delete Entry',
+            onPressed: () async {
+              final confirm = await showDialog<bool>(
+                context: context,
+                builder: (_) => AlertDialog(
+                  backgroundColor: AppColors.card,
+                  title: Text('Delete this diary entry?', style: AppTypography.titleLarge),
+                  content: Text(
+                    'This entry will be permanently erased from your personal volume.',
+                    style: AppTypography.bodyMedium,
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: Text('Cancel', style: AppTypography.bodySmall),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: Text('Delete', style: AppTypography.bodySmall.copyWith(color: AppColors.error)),
+                    ),
+                  ],
+                ),
+              );
+
+              if (confirm == true) {
+                await ref.read(journalNotifierProvider.notifier).deleteEntry(entryId);
+                if (context.mounted) context.pop();
+              }
+            },
           ),
           const SizedBox(width: 8),
         ],
       ),
       body: entryAsync.when(
         data: (entry) {
-          final dateStr = DateFormat('EEEE, d MMMM yyyy • HH:mm').format(entry.entryDate);
+          if (entry == null) {
+            return const Center(child: Text('Entry not found'));
+          }
+          final formattedDate = DateFormat('EEEE, MMMM d, yyyy').format(entry.entryDate);
 
           return SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -73,46 +84,84 @@ class JournalDetailScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    ArchivalBadge(label: entry.archivalIdentifier),
-                    Row(
-                      children: [
-                        const Icon(LucideIcons.lock, size: 13, color: AppColors.textTertiary),
-                        const SizedBox(width: 8),
-                        ArchivalBadge(label: entry.mood),
-                      ],
+                    Text(
+                      formattedDate.toUpperCase(),
+                      style: AppTypography.monoMeta.copyWith(
+                        fontSize: 11,
+                        letterSpacing: 1.0,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
+                    if (entry.mood != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceSecondary,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Text(
+                          entry.mood!,
+                          style: AppTypography.monoMeta.copyWith(
+                            fontSize: 11,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 Text(
                   entry.title,
-                  style: AppTypography.displayLarge.copyWith(fontSize: 28),
+                  style: AppTypography.displayMedium.copyWith(fontSize: 28),
                 ),
-                const SizedBox(height: 8),
-                Text(dateStr, style: AppTypography.monoMeta),
-                const SizedBox(height: 28),
-                const Divider(),
-                const SizedBox(height: 24),
-                // Journal Content in editorial Newsreader font
+                if (entry.imageUrl != null && entry.imageUrl!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.network(
+                      AppConfig.buildMediaUrl(entry.imageUrl),
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        height: 180,
+                        width: double.infinity,
+                        color: AppColors.surfaceSecondary,
+                        child: const Center(
+                          child: Icon(LucideIcons.image, size: 28, color: AppColors.textTertiary),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                Container(height: 0.5, color: AppColors.border),
+                const SizedBox(height: 20),
                 Text(
                   entry.content,
-                  style: AppTypography.bodyLarge.copyWith(
-                    fontSize: 16,
-                    height: 1.8,
-                    color: AppColors.textPrimary,
+                  style: AppTypography.diaryText,
+                ),
+                const SizedBox(height: 48),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSecondary,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'Volume Entry • ${entry.shortRefCode}',
+                      style: AppTypography.monoMeta.copyWith(fontSize: 10),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 60),
+                const SizedBox(height: 40),
               ],
             ),
           );
         },
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2),
-        ),
-        error: (e, _) => Center(
-          child: Text('Could not load entry: ${e.toString()}'),
-        ),
+        loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
+        error: (e, _) => Center(child: Text('Error: $e')),
       ),
     );
   }

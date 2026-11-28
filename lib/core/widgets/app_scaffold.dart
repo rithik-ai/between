@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_colors.dart';
 import 'app_bottom_nav.dart';
-import 'quick_create_sheet.dart';
 
 class AppScaffold extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -21,9 +20,6 @@ class AppScaffold extends StatelessWidget {
             index,
             initialLocation: index == navigationShell.currentIndex,
           );
-        },
-        onQuickAction: () {
-          QuickCreateSheet.show(context);
         },
       ),
     );

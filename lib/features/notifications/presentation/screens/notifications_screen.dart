@@ -23,7 +23,7 @@ class NotificationsScreen extends ConsumerWidget {
           icon: const Icon(LucideIcons.arrowLeft, size: 20),
           onPressed: () => context.pop(),
         ),
-        title: Text('Echoes & Activity', style: AppTypography.displaySmall.copyWith(fontSize: 20)),
+        title: Text('Activity & Alerts', style: AppTypography.displaySmall.copyWith(fontSize: 20)),
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.checkCheck, size: 18),
@@ -50,8 +50,8 @@ class NotificationsScreen extends ConsumerWidget {
             if (notifications.isEmpty) {
               return const AppEmptyState(
                 icon: LucideIcons.bellOff,
-                title: 'No new echoes',
-                description: 'Interactions from your companions will gently notify you here.',
+                title: 'No new notifications',
+                description: 'Friend requests, likes, comments, and updates will appear here.',
               );
             }
 
@@ -66,17 +66,24 @@ class NotificationsScreen extends ConsumerWidget {
 
                 switch (notif.type) {
                   case 'companion_request':
+                  case 'friend_request':
                     icon = LucideIcons.userPlus;
+                    iconColor = AppColors.accent;
                     break;
                   case 'request_accepted':
+                  case 'friend_accepted':
                     icon = LucideIcons.userCheck;
                     iconColor = AppColors.success;
                     break;
-                  case 'new_comment':
-                    icon = LucideIcons.messageSquare;
-                    break;
+                  case 'post_liked':
                   case 'new_reaction':
                     icon = LucideIcons.heart;
+                    iconColor = AppColors.error;
+                    break;
+                  case 'post_comment':
+                  case 'new_comment':
+                    icon = LucideIcons.messageSquare;
+                    iconColor = AppColors.accent;
                     break;
                   default:
                     icon = LucideIcons.bell;
@@ -88,10 +95,10 @@ class NotificationsScreen extends ConsumerWidget {
                   child: AppCard(
                     onTap: () {
                       ref.read(notificationsNotifierProvider.notifier).markAsRead(notif.id);
-                      if (notif.type == 'companion_request') {
-                        context.push('/companions');
-                      } else if (notif.referenceId != null) {
-                        context.push('/memories/${notif.referenceId}');
+                      if (notif.type == 'companion_request' || notif.type == 'request_accepted' || notif.type == 'friend_request' || notif.type == 'friend_accepted') {
+                        context.go('/friends');
+                      } else {
+                        context.go('/feed');
                       }
                     },
                     backgroundColor: notif.isRead ? AppColors.surfaceSecondary : AppColors.surfaceRaised,

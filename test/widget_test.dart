@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:between_us/core/theme/app_colors.dart';
 import 'package:between_us/core/widgets/app_button.dart';
 import 'package:between_us/core/widgets/app_card.dart';
 import 'package:between_us/core/widgets/archival_badge.dart';
 import 'package:between_us/shared/models/memory_model.dart';
-import 'package:between_us/shared/models/journal_entry_model.dart';
+import 'package:between_us/shared/models/post_model.dart';
 
 void main() {
   setUp(() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  group('Between Us Design System & Widgets', () {
+  group('Between Design System & Widgets', () {
     testWidgets('ArchivalBadge renders with correct identifier format', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -60,7 +59,7 @@ void main() {
     });
   });
 
-  group('Data Models & Archival Identifiers', () {
+  group('Data Models', () {
     test('MemoryModel formats archival reference code accurately', () {
       final memory = MemoryModel(
         id: 42,
@@ -75,20 +74,23 @@ void main() {
       expect(memory.archivalIdentifier, equals('[MEM-042] • 13 NOV 2026'));
     });
 
-    test('JournalEntryModel formats journal identifier and enforces default privacy', () {
-      final entry = JournalEntryModel(
-        id: 7,
-        userId: 1,
-        title: 'Solitude',
-        content: 'Finding calm in the stillness.',
-        mood: 'Calm',
-        isPrivate: true,
-        entryDate: DateTime(2026, 11, 13),
-        createdAt: DateTime(2026, 11, 13),
+    test('PostModel correctly instantiates and calculates fields', () {
+      final post = PostModel(
+        id: 10,
+        userId: 2,
+        caption: 'First post with friends',
+        imageUrl: '/uploads/posts/test.jpg',
+        likesCount: 5,
+        commentsCount: 2,
+        isLiked: true,
+        username: 'elena',
+        displayName: 'Elena Rostova',
+        createdAt: DateTime(2026, 11, 26),
       );
 
-      expect(entry.archivalIdentifier, equals('[JRN-007] • 13 NOV 2026'));
-      expect(entry.isPrivate, isTrue);
+      expect(post.likesCount, equals(5));
+      expect(post.isLiked, isTrue);
+      expect(post.username, equals('elena'));
     });
   });
 }

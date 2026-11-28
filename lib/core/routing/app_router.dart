@@ -6,15 +6,14 @@ import '../../features/authentication/presentation/screens/login_screen.dart';
 import '../../features/authentication/presentation/screens/profile_setup_screen.dart';
 import '../../features/authentication/presentation/screens/register_screen.dart';
 import '../../features/authentication/presentation/screens/welcome_screen.dart';
-import '../../features/companions/presentation/screens/companion_detail_screen.dart';
-import '../../features/companions/presentation/screens/companions_screen.dart';
+import '../../features/friends/presentation/screens/friends_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/journal/presentation/screens/journal_create_screen.dart';
 import '../../features/journal/presentation/screens/journal_detail_screen.dart';
-import '../../features/journal/presentation/screens/journal_screen.dart';
+import '../../features/memories/presentation/screens/memories_screen.dart';
+import '../../features/memories/presentation/screens/memory_calendar_screen.dart';
 import '../../features/memories/presentation/screens/memory_create_screen.dart';
 import '../../features/memories/presentation/screens/memory_detail_screen.dart';
-import '../../features/memories/presentation/screens/memories_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
@@ -24,10 +23,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
 
   return GoRouter(
-    initialLocation: '/home',
+    initialLocation: '/welcome',
     redirect: (context, state) {
       final isLoading = authState.isLoading;
-      final isAuthenticated = authState.value != null;
+      final isAuthenticated = authState.hasValue && authState.value != null;
       final path = state.matchedLocation;
 
       if (isLoading) return null;
@@ -37,10 +36,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           path == '/register' ||
           path == '/forgot-password';
 
+      // Not authenticated -> must be on an auth path (welcome/login/register)
       if (!isAuthenticated && !isAuthPath) {
         return '/welcome';
       }
 
+      // Authenticated -> redirect away from auth screens to main sanctuary home
       if (isAuthenticated && isAuthPath) {
         return '/home';
       }
@@ -69,13 +70,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ProfileSetupScreen(),
       ),
 
-      // App Shell with Bottom Navigation
+      // App Shell with Warm Minimal Bottom Navigation (5 branches)
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppScaffold(navigationShell: navigationShell);
         },
         branches: [
-          // Branch 0: Home
+          // Branch 0: Today (Home Dashboard & Diary prompt)
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -84,7 +85,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // Branch 1: Memories
+          // Branch 1: Memories (Timeline & Shared With Me)
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -93,21 +94,21 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // Branch 2: Journal
+          // Branch 2: Calendar (Almanac)
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/journal',
-                builder: (context, state) => const JournalScreen(),
+                path: '/calendar',
+                builder: (context, state) => const MemoryCalendarScreen(),
               ),
             ],
           ),
-          // Branch 3: Companions
+          // Branch 3: Friends (Circle)
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/companions',
-                builder: (context, state) => const CompanionsScreen(),
+                path: '/friends',
+                builder: (context, state) => const FriendsScreen(),
               ),
             ],
           ),
@@ -123,6 +124,26 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
+      // Diary Writing & Detail Routes
+      GoRoute(
+        path: '/journal/create',
+        builder: (context, state) => const JournalCreateScreen(),
+      ),
+      GoRoute(
+        path: '/journal/edit/:id',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+          return JournalCreateScreen(existingId: id);
+        },
+      ),
+      GoRoute(
+        path: '/journal/:id',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+          return JournalDetailScreen(entryId: id);
+        },
+      ),
+
       // Memory Creation & Detail routes
       GoRoute(
         path: '/memories/create',
@@ -136,29 +157,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
 
-      // Journal Creation & Detail routes
-      GoRoute(
-        path: '/journal/create',
-        builder: (context, state) => const JournalCreateScreen(),
-      ),
-      GoRoute(
-        path: '/journal/:id',
-        builder: (context, state) {
-          final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-          return JournalDetailScreen(entryId: id);
-        },
-      ),
-
-      // Companion Detail route
-      GoRoute(
-        path: '/companions/:id',
-        builder: (context, state) {
-          final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-          return CompanionDetailScreen(companionId: id);
-        },
-      ),
-
-      // Notifications
+      // Activity & Notifications
       GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationsScreen(),

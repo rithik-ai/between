@@ -8,7 +8,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../controllers/memories_controller.dart';
 
@@ -27,7 +26,7 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
   final _tagController = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
-  String _visibility = 'private'; // 'private' or 'companions'
+  String _visibility = 'private';
   final List<File> _selectedFiles = [];
   final List<String> _tags = [];
   bool _isLoading = false;
@@ -42,12 +41,23 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
   }
 
   Future<void> _pickImages() async {
-    final picker = ImagePicker();
-    final images = await picker.pickMultiImage(imageQuality: 85);
-    if (images.isNotEmpty) {
-      setState(() {
-        _selectedFiles.addAll(images.map((img) => File(img.path)));
-      });
+    try {
+      final picker = ImagePicker();
+      final images = await picker.pickMultiImage(imageQuality: 85);
+      if (images.isNotEmpty) {
+        setState(() {
+          _selectedFiles.addAll(images.map((img) => File(img.path)));
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not access photos: ${e.toString()}'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     }
   }
 
@@ -70,9 +80,7 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
         );
       },
     );
-    if (picked != null) {
-      setState(() => _selectedDate = picked);
-    }
+    if (picked != null) setState(() => _selectedDate = picked);
   }
 
   void _addTag() {
@@ -87,7 +95,6 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
 
   Future<void> _saveMemory() async {
     if (!_formKey.currentState!.validate()) return;
-
     setState(() => _isLoading = true);
     try {
       final memory = await ref.read(memoriesNotifierProvider.notifier).createMemory(
@@ -106,7 +113,10 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save memory: ${e.toString()}')),
+          SnackBar(
+            content: Text('Failed to preserve memory: ${e.toString()}'),
+            backgroundColor: AppColors.error,
+          ),
         );
       }
     } finally {
@@ -119,11 +129,11 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: AppColors.background,
         leading: IconButton(
           icon: const Icon(LucideIcons.x, size: 20),
           onPressed: () => context.pop(),
         ),
-        title: Text('Preserve Memory', style: AppTypography.displaySmall.copyWith(fontSize: 20)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -132,132 +142,215 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
               onPressed: _saveMemory,
               isLoading: _isLoading,
               height: 36,
-              width: 90,
+              width: 96,
             ),
           ),
         ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Title
-                AppTextField(
-                  controller: _titleController,
-                  label: 'Title of the Moment',
-                  hintText: 'e.g. A Walk Through Kyoto Under the Rain',
-                  validator: (v) => v == null || v.trim().isEmpty ? 'Title is required' : null,
-                ),
-                const SizedBox(height: 16),
-
-                // Date Picker Row
-                AppCard(
-                  onTap: _pickDate,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                // ── Cinematic Header ───────────────────────────────────────
+                Center(
+                  child: Column(
                     children: [
-                      Row(
-                        children: [
-                          const Icon(LucideIcons.calendar, size: 16, color: AppColors.accent),
-                          const SizedBox(width: 10),
-                          Text('Memory Date', style: AppTypography.titleSmall),
-                        ],
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: AppColors.accentMuted,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.accent.withOpacity(0.3)),
+                        ),
+                        child: const Center(
+                          child: Icon(LucideIcons.aperture, size: 32, color: AppColors.accent),
+                        ),
                       ),
+                      const SizedBox(height: 14),
                       Text(
-                        DateFormat('dd MMM yyyy').format(_selectedDate),
-                        style: AppTypography.monoLabel,
+                        'PRESERVE A MEMORY',
+                        style: AppTypography.monoMeta.copyWith(
+                          fontSize: 11,
+                          letterSpacing: 2.5,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Every detail deserves to be remembered.',
+                        style: AppTypography.bodySmall.copyWith(color: AppColors.textTertiary),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 28),
 
-                // Location
+                // ── Title ──────────────────────────────────────────────────
+                AppTextField(
+                  controller: _titleController,
+                  label: 'Title of the Moment',
+                  hintText: 'e.g. A Walk Through Kyoto Under the Rain',
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty ? 'Title is required' : null,
+                ),
+                const SizedBox(height: 14),
+
+                // ── Date ───────────────────────────────────────────────────
+                GestureDetector(
+                  onTap: _pickDate,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSecondary,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.borderStrong),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(LucideIcons.calendar, size: 15, color: AppColors.accent),
+                        const SizedBox(width: 10),
+                        Text('Memory Date', style: AppTypography.bodySmall),
+                        const Spacer(),
+                        Text(
+                          DateFormat('dd MMM yyyy').format(_selectedDate),
+                          style: AppTypography.monoLabel,
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(LucideIcons.chevronRight, size: 14,
+                            color: AppColors.textTertiary),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // ── Location ───────────────────────────────────────────────
                 AppTextField(
                   controller: _locationController,
                   label: 'Location (Optional)',
                   hintText: 'e.g. High Street, Oxford',
-                  prefixIcon: const Icon(LucideIcons.mapPin, size: 16, color: AppColors.textTertiary),
+                  prefixIcon: const Icon(LucideIcons.mapPin, size: 15,
+                      color: AppColors.textTertiary),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
-                // Story / Description
+                // ── Story ──────────────────────────────────────────────────
                 AppTextField(
                   controller: _descController,
-                  label: 'The Story / Preserved Thought',
-                  hintText: 'Describe how it felt, who was there, what lingered in your mind...',
+                  label: 'The Story',
+                  hintText:
+                      'Describe how it felt, who was there, what lingered...',
                   maxLines: 6,
-                  validator: (v) => v == null || v.trim().isEmpty ? 'Please record your memory story' : null,
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty ? 'Please write your memory story' : null,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
 
-                // Media Picker & Gallery Previews
-                Text('Artifacts & Media', style: AppTypography.titleSmall),
-                const SizedBox(height: 8),
+                // ── Media Section ──────────────────────────────────────────
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Artifacts & Media', style: AppTypography.titleSmall),
+                    if (_selectedFiles.isNotEmpty)
+                      Text('${_selectedFiles.length} selected',
+                          style: AppTypography.monoMeta),
+                  ],
+                ),
+                const SizedBox(height: 10),
+
+                // Photo Grid (3 columns)
                 if (_selectedFiles.isNotEmpty) ...[
-                  SizedBox(
-                    height: 100,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _selectedFiles.length,
-                      itemBuilder: (ctx, i) {
-                        return Stack(
-                          children: [
-                            Container(
-                              width: 100,
-                              height: 100,
-                              margin: const EdgeInsets.only(right: 10),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.borderStrong),
-                                image: DecorationImage(
-                                  image: FileImage(_selectedFiles[i]),
-                                  fit: BoxFit.cover,
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _selectedFiles.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      childAspectRatio: 1,
+                    ),
+                    itemBuilder: (ctx, i) {
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.file(
+                              _selectedFiles[i],
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          Positioned(
+                            top: 4,
+                            right: 4,
+                            child: GestureDetector(
+                              onTap: () => setState(() => _selectedFiles.removeAt(i)),
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: const BoxDecoration(
+                                  color: Colors.black87,
+                                  shape: BoxShape.circle,
                                 ),
+                                child: const Icon(LucideIcons.x, size: 12, color: Colors.white),
                               ),
                             ),
-                            Positioned(
-                              top: 4,
-                              right: 14,
-                              child: GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    _selectedFiles.removeAt(i);
-                                  });
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: const BoxDecoration(
-                                    color: Colors.black87,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(LucideIcons.x, size: 12, color: Colors.white),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Tap × to remove a photo.',
+                    style: AppTypography.monoMeta.copyWith(
+                      fontSize: 10,
+                      color: AppColors.textTertiary,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                 ],
-                AppButton(
-                  text: _selectedFiles.isEmpty ? 'Attach Photos & Videos' : 'Add More Photos',
-                  onPressed: _pickImages,
-                  icon: LucideIcons.imagePlus,
-                  variant: AppButtonVariant.secondary,
-                  height: 44,
-                ),
-                const SizedBox(height: 20),
 
-                // Tags
-                Text('Tags / Cataloging', style: AppTypography.titleSmall),
+                // Add photos button
+                GestureDetector(
+                  onTap: _pickImages,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSecondary,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.borderStrong,
+                        style: BorderStyle.solid,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          _selectedFiles.isEmpty ? LucideIcons.imagePlus : LucideIcons.plusCircle,
+                          size: 22,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _selectedFiles.isEmpty ? 'Attach Photos & Videos' : 'Add More Photos',
+                          style: AppTypography.bodySmall.copyWith(color: AppColors.accent),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 22),
+
+                // ── Tags ───────────────────────────────────────────────────
+                Text('Tags & Cataloging', style: AppTypography.titleSmall),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -268,12 +361,19 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    AppButton(
-                      text: 'Add',
-                      onPressed: _addTag,
-                      variant: AppButtonVariant.secondary,
-                      width: 60,
-                      height: 48,
+                    GestureDetector(
+                      onTap: _addTag,
+                      child: Container(
+                        height: 48,
+                        width: 56,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: AppColors.accent),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Center(
+                          child: Icon(LucideIcons.plus, size: 18, color: AppColors.accent),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -283,50 +383,113 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
                     spacing: 8,
                     runSpacing: 6,
                     children: _tags.map((t) {
-                      return Chip(
-                        label: Text('#$t', style: AppTypography.monoMeta),
-                        backgroundColor: AppColors.surfaceRaised,
-                        deleteIcon: const Icon(LucideIcons.x, size: 14),
-                        onDeleted: () {
-                          setState(() => _tags.remove(t));
-                        },
+                      return GestureDetector(
+                        onTap: () => setState(() => _tags.remove(t)),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppColors.accent.withOpacity(0.5)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('#$t',
+                                  style: AppTypography.monoMeta
+                                      .copyWith(color: AppColors.accent)),
+                              const SizedBox(width: 6),
+                              const Icon(LucideIcons.x, size: 11, color: AppColors.accent),
+                            ],
+                          ),
+                        ),
                       );
                     }).toList(),
                   ),
                 ],
                 const SizedBox(height: 24),
 
-                // Visibility Selector
+                // ── Visibility Toggle ──────────────────────────────────────
                 Text('Visibility & Access', style: AppTypography.titleSmall),
-                const SizedBox(height: 8),
-                AppCard(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    children: [
-                      RadioListTile<String>(
-                        value: 'private',
-                        groupValue: _visibility,
-                        activeColor: AppColors.accent,
-                        title: Text('Private Sanctuary', style: AppTypography.titleSmall),
-                        subtitle: Text('Only visible to you. Never exposed.', style: AppTypography.bodySmall),
-                        onChanged: (val) => setState(() => _visibility = val!),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _VisibilityToggle(
+                        label: 'Private',
+                        sub: 'Only you',
+                        icon: LucideIcons.lock,
+                        isSelected: _visibility == 'private',
+                        onTap: () => setState(() => _visibility = 'private'),
                       ),
-                      const Divider(),
-                      RadioListTile<String>(
-                        value: 'companions',
-                        groupValue: _visibility,
-                        activeColor: AppColors.accent,
-                        title: Text('Shared with Companions', style: AppTypography.titleSmall),
-                        subtitle: Text('Accessible to your accepted companions.', style: AppTypography.bodySmall),
-                        onChanged: (val) => setState(() => _visibility = val!),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _VisibilityToggle(
+                        label: 'Companions',
+                        sub: 'Your circle',
+                        icon: LucideIcons.users,
+                        isSelected: _visibility == 'companions',
+                        onTap: () => setState(() => _visibility = 'companions'),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 36),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VisibilityToggle extends StatelessWidget {
+  final String label;
+  final String sub;
+  final IconData icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _VisibilityToggle({
+    required this.label,
+    required this.sub,
+    required this.icon,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.accentMuted : AppColors.surfaceSecondary,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? AppColors.accent : AppColors.borderStrong,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 22,
+                color: isSelected ? AppColors.accent : AppColors.textTertiary),
+            const SizedBox(height: 6),
+            Text(label,
+                style: AppTypography.titleSmall.copyWith(
+                  color: isSelected ? AppColors.accent : AppColors.textPrimary,
+                )),
+            const SizedBox(height: 2),
+            Text(sub,
+                style: AppTypography.monoMeta.copyWith(
+                  fontSize: 10,
+                  color: AppColors.textTertiary,
+                )),
+          ],
         ),
       ),
     );

@@ -1,39 +1,48 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../../features/notifications/presentation/controllers/notifications_controller.dart';
 
-class AppBottomNav extends StatelessWidget {
+class AppBottomNav extends ConsumerWidget {
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
-  final VoidCallback onQuickAction;
 
   const AppBottomNav({
     super.key,
     required this.currentIndex,
     required this.onTabSelected,
-    required this.onQuickAction,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadNotificationsCountProvider);
+
     return Container(
       decoration: const BoxDecoration(
-        color: AppColors.surfaceSecondary,
+        color: AppColors.card,
         border: Border(
           top: BorderSide(color: AppColors.border, width: 1),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0840382F),
+            blurRadius: 10,
+            offset: Offset(0, -2),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 64,
+          height: 62,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _NavItem(
-                icon: LucideIcons.home,
-                label: 'Home',
+                icon: LucideIcons.bookOpen,
+                label: 'Today',
                 isSelected: currentIndex == 0,
                 onTap: () => onTabSelected(0),
               ),
@@ -43,43 +52,17 @@ class AppBottomNav extends StatelessWidget {
                 isSelected: currentIndex == 1,
                 onTap: () => onTabSelected(1),
               ),
-              // Prominent tactile Quick Action Button in the center
-              GestureDetector(
-                onTap: onQuickAction,
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.accent.withOpacity(0.2),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      LucideIcons.plus,
-                      size: 22,
-                      color: AppColors.textInverse,
-                    ),
-                  ),
-                ),
-              ),
               _NavItem(
-                icon: LucideIcons.bookOpen,
-                label: 'Journal',
+                icon: LucideIcons.calendar,
+                label: 'Calendar',
                 isSelected: currentIndex == 2,
                 onTap: () => onTabSelected(2),
               ),
               _NavItem(
                 icon: LucideIcons.users,
-                label: 'Companions',
+                label: 'Circle',
                 isSelected: currentIndex == 3,
+                badge: unread > 0 ? unread : null,
                 onTap: () => onTabSelected(3),
               ),
               _NavItem(
@@ -101,28 +84,56 @@ class _NavItem extends StatelessWidget {
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
+  final int? badge;
 
   const _NavItem({
     required this.icon,
     required this.label,
     required this.isSelected,
     required this.onTap,
+    this.badge,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = isSelected ? AppColors.accent : AppColors.textTertiary;
+    final color = isSelected ? AppColors.textPrimary : AppColors.textTertiary;
+    final iconColor = isSelected ? AppColors.accent : AppColors.textTertiary;
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(10),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 20, color: color),
-            const SizedBox(height: 4),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(icon, size: 21, color: iconColor),
+                if (badge != null)
+                  Positioned(
+                    top: -4,
+                    right: -7,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: AppColors.error,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        badge! > 9 ? '9+' : '$badge',
+                        style: const TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 3),
             Text(
               label,
               style: AppTypography.monoMeta.copyWith(

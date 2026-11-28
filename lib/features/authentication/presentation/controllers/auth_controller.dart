@@ -18,8 +18,9 @@ class AuthController extends StateNotifier<AsyncValue<UserModel?>> {
     try {
       final user = await _repo.getCurrentUser();
       state = AsyncValue.data(user);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+    } catch (_) {
+      // If auth check fails (e.g. invalid/expired token or network), treat as unauthenticated
+      state = const AsyncValue.data(null);
     }
   }
 
@@ -71,6 +72,18 @@ class AuthController extends StateNotifier<AsyncValue<UserModel?>> {
       state = AsyncValue.error(e, st);
       rethrow;
     }
+  }
+
+  Future<void> forgotPassword(String email) async {
+    await _repo.forgotPassword(email);
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String newPassword,
+    String? token,
+  }) async {
+    await _repo.resetPassword(email: email, newPassword: newPassword, token: token);
   }
 
   Future<void> logout() async {
