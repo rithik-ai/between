@@ -29,7 +29,9 @@ class AppConfig {
       return clean.endsWith('/api') ? clean : '$clean/api';
     }
     if (kIsWeb) {
-      return 'http://localhost:$backendPort/api';
+      // In web browser, communicate with same host origin
+      final origin = Uri.base.origin;
+      return '$origin/api';
     }
     if (Platform.isAndroid) {
       return 'http://$_macLanIp:$backendPort/api';
@@ -50,12 +52,20 @@ class AppConfig {
       return '${uri.scheme}://${uri.host}$portSuffix';
     }
     if (kIsWeb) {
-      return 'http://localhost:$backendPort';
+      return Uri.base.origin;
     }
     if (Platform.isAndroid) {
       return 'http://$_macLanIp:$backendPort';
     }
     return 'http://localhost:$backendPort';
+  }
+
+  /// Direct APK download link for Android devices
+  static String get apkDownloadUrl {
+    if (kIsWeb) {
+      return '${Uri.base.origin}/download/app.apk';
+    }
+    return 'https://between-h7rj.onrender.com/download/app.apk';
   }
 
   /// Builds a complete media URL handling relative paths, absolute URLs, and cloud object keys

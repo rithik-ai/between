@@ -14,6 +14,7 @@ const usersRoutes = require('./routes/usersRoutes');
 const postsRoutes = require('./routes/postsRoutes');
 const storiesRoutes = require('./routes/storiesRoutes');
 
+const fs = require('fs');
 const app = express();
 
 // Middleware
@@ -47,15 +48,18 @@ app.use('/uploads', (req, res, next) => {
   next();
 }, express.static(env.UPLOAD_DIR));
 
-// Root endpoint for browser navigation
-app.get('/', (req, res) => {
-  res.status(200).json({
-    status: 'online',
-    product: 'Between Us Backend Sanctuary',
-    tagline: 'A quiet place for loud thoughts.',
-    health: '/api/health',
-    timestamp: new Date().toISOString(),
-  });
+// Direct APK Download endpoint for Android devices
+app.get(['/download/app.apk', '/download/apk', '/app.apk'], (req, res) => {
+  const publicApk = path.join(__dirname, '../public/between-us.apk');
+  const buildApk = path.join(__dirname, '../../build/app/outputs/flutter-apk/app-arm64-v8a-release.apk');
+  const targetApk = fs.existsSync(publicApk) ? publicApk : (fs.existsSync(buildApk) ? buildApk : null);
+
+  if (targetApk) {
+    res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+    res.setHeader('Content-Disposition', 'attachment; filename="between-us.apk"');
+    return res.sendFile(targetApk);
+  }
+  return res.status(404).json({ error: 'Android APK build not found.' });
 });
 
 // Health check endpoint
@@ -77,6 +81,35 @@ app.use('/api/notifications', notificationsRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/posts', postsRoutes);
 app.use('/api/stories', storiesRoutes);
+
+// Flutter Web Application Static Serving & SPA Fallback for iPhone / Safari / Desktop
+const webDir = path.join(__dirname, '../public');
+if (fs.existsSync(webDir)) {
+  app.use(express.static(webDir));
+
+  // SPA fallback for all web client routes (e.g. /welcome, /login, /home, /memories)
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || req.path.startsWith('/download')) {
+      return next();
+    }
+    const indexPath = path.join(webDir, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      return res.sendFile(indexPath);
+    }
+    return next();
+  });
+} else {
+  // Root fallback if web app is not built yet
+  app.get('/', (req, res) => {
+    res.status(200).json({
+      status: 'online',
+      product: 'Between Us Backend Sanctuary',
+      tagline: 'A quiet place for loud thoughts.',
+      health: '/api/health',
+      timestamp: new Date().toISOString(),
+    });
+  });
+}
 
 // Error Handling Middleware
 app.use(errorHandler);

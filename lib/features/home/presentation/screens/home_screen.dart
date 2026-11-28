@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -56,6 +58,22 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
         actions: [
+          if (kIsWeb)
+            TextButton.icon(
+              icon: const Icon(LucideIcons.download, size: 14, color: AppColors.accent),
+              label: Text(
+                'Get App',
+                style: AppTypography.button.copyWith(
+                  fontSize: 12,
+                  color: AppColors.accent,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: () => launchUrl(
+                Uri.parse(AppConfig.apkDownloadUrl),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
           IconButton(
             icon: Badge(
               isLabelVisible: unreadNotifs > 0,

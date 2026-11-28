@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/config/app_config.dart';
 import '../../../../core/network/api_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -76,6 +79,24 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         ),
                         Row(
                           children: [
+                            if (kIsWeb) ...[
+                              TextButton.icon(
+                                icon: const Icon(LucideIcons.download, size: 14, color: AppColors.accent),
+                                label: Text(
+                                  'Get App',
+                                  style: AppTypography.button.copyWith(
+                                    fontSize: 13,
+                                    color: AppColors.accent,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                onPressed: () => launchUrl(
+                                  Uri.parse(AppConfig.apkDownloadUrl),
+                                  mode: LaunchMode.externalApplication,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
                             TextButton(
                               onPressed: () => context.push('/login'),
                               child: Text(
@@ -172,6 +193,19 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                   variant: AppButtonVariant.outline,
                                 ),
                               ),
+                              if (kIsWeb)
+                                SizedBox(
+                                  width: isDesktop ? 220 : double.infinity,
+                                  child: AppButton(
+                                    text: 'Get Android APK',
+                                    icon: LucideIcons.download,
+                                    onPressed: () => launchUrl(
+                                      Uri.parse(AppConfig.apkDownloadUrl),
+                                      mode: LaunchMode.externalApplication,
+                                    ),
+                                    variant: AppButtonVariant.outline,
+                                  ),
+                                ),
                             ],
                           ),
                           const SizedBox(height: 16),
