@@ -64,27 +64,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Between Us',
-                                  style: AppTypography.displaySmall.copyWith(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                                Text(
-                                  'by Rithik',
-                                  style: AppTypography.caption.copyWith(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.accent,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ],
+                            Text(
+                              'Between Us',
+                              style: AppTypography.displaySmall.copyWith(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
                             ),
                           ],
                         ),
@@ -130,7 +116,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                 const Icon(LucideIcons.sparkles, size: 14, color: AppColors.accent),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'BY RITHIK  •  A QUIET DIGITAL SANCTUARY',
+                                  'A QUIET DIGITAL SANCTUARY',
                                   style: AppTypography.monoMeta.copyWith(
                                     fontSize: 10,
                                     letterSpacing: 1.5,
@@ -339,7 +325,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('© 2026 Between Us • by Rithik. All rights reserved.', style: AppTypography.monoMeta.copyWith(fontSize: 10)),
+                        Text('© 2026 Between Us. All rights reserved.', style: AppTypography.monoMeta.copyWith(fontSize: 10)),
                         Row(
                           children: [
                             GestureDetector(

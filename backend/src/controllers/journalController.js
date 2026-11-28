@@ -54,6 +54,8 @@ const getEntries = async (req, res, next) => {
 const getSharedWithMe = async (req, res, next) => {
   try {
     const currentUserId = req.user.id;
+    // Ephemeral 24-hour cutoff: shared thoughts automatically expire after 24 hours
+    const cutoffDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
     // A user can see thoughts/journal entries from others if:
     // 1. Author shared specifically with this user (in journal_shares)
@@ -61,6 +63,7 @@ const getSharedWithMe = async (req, res, next) => {
     // 2. Author set sharing_type = 'friends' AND currentUserId is an accepted companion of author
     // OR
     // 3. Current user shared the thought with friends or selected companions
+    // AND the thought was shared within the last 24 hours
     const sql = `
       SELECT DISTINCT j.*,
              u.id AS author_id,
@@ -71,6 +74,7 @@ const getSharedWithMe = async (req, res, next) => {
       JOIN users u ON j.user_id = u.id
       LEFT JOIN journal_shares js ON j.id = js.entry_id
       WHERE j.is_draft = 0
+        AND j.created_at >= ?
         AND (
           (js.shared_with_user_id = ?)
           OR
@@ -85,7 +89,7 @@ const getSharedWithMe = async (req, res, next) => {
       ORDER BY j.entry_date DESC
     `;
 
-    const entries = await all(sql, [currentUserId, currentUserId, currentUserId, currentUserId]);
+    const entries = await all(sql, [cutoffDate, currentUserId, currentUserId, currentUserId, currentUserId]);
     return res.status(200).json({ entries });
   } catch (error) {
     next(error);
@@ -128,6 +132,12 @@ const getEntryById = async (req, res, next) => {
 
       if (!canView || entry.is_draft === 1) {
         return res.status(403).json({ error: 'This diary reflection is private and not shared with you.' });
+      }
+
+      // Check 24-hour expiration for shared thoughts
+      const isExpired = new Date(entry.created_at).getTime() < Date.now() - 24 * 60 * 60 * 1000;
+      if (isExpired) {
+        return res.status(404).json({ error: 'This shared thought has expired after 24 hours.' });
       }
     }
 

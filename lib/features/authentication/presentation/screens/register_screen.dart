@@ -87,27 +87,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text(
-                      'Between Us',
-                      style: AppTypography.monoMeta.copyWith(
-                        fontSize: 12,
-                        letterSpacing: 1.2,
-                        color: AppColors.accent,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      ' • by Rithik',
-                      style: AppTypography.caption.copyWith(
-                        fontSize: 12,
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
                 Text(
                   'Claim Your Sanctuary',
                   style: AppTypography.displayMedium,

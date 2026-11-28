@@ -239,6 +239,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 36),
+                Center(
+                  child: Text(
+                    'by Rithik',
+                    style: AppTypography.monoMeta.copyWith(
+                      fontSize: 11,
+                      letterSpacing: 1.0,
+                      color: AppColors.textTertiary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
