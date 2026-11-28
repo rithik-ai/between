@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/models/companion_model.dart';
-import '../../../../shared/models/companion_request_model.dart';
 import '../../../../shared/models/memory_model.dart';
 import '../../../../shared/models/user_model.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
