@@ -78,6 +78,8 @@ abstract final class AppTypography {
     color: AppColors.textTertiary,
   );
 
+  static TextStyle caption = bodySmall;
+
   // Diary Entry Paragraph Style (Long-form serif reading font)
   static TextStyle diaryText = GoogleFonts.newsreader(
     fontSize: 17,
