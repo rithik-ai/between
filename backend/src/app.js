@@ -47,6 +47,17 @@ app.use('/uploads', (req, res, next) => {
   next();
 }, express.static(env.UPLOAD_DIR));
 
+// Root endpoint for browser navigation
+app.get('/', (req, res) => {
+  res.status(200).json({
+    status: 'online',
+    product: 'Between Us Backend Sanctuary',
+    tagline: 'A quiet place for loud thoughts.',
+    health: '/api/health',
+    timestamp: new Date().toISOString(),
+  });
+});
+
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   res.status(200).json({

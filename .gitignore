@@ -54,6 +54,10 @@ backend/uploads/avatars/*
 !backend/uploads/avatars/.gitkeep
 .env
 *.env
+backend/.env
+*.bak
+backend/*.sqlite.bak
+backend/src/config/*.bak.js
 
 # Widget Preview related
 .widget_preview/
