@@ -85,6 +85,10 @@ class NotificationsScreen extends ConsumerWidget {
                     icon = LucideIcons.messageSquare;
                     iconColor = AppColors.accent;
                     break;
+                  case 'thought_shared':
+                    icon = LucideIcons.feather;
+                    iconColor = AppColors.accentSecondary;
+                    break;
                   default:
                     icon = LucideIcons.bell;
                     break;
@@ -97,6 +101,12 @@ class NotificationsScreen extends ConsumerWidget {
                       ref.read(notificationsNotifierProvider.notifier).markAsRead(notif.id);
                       if (notif.type == 'companion_request' || notif.type == 'request_accepted' || notif.type == 'friend_request' || notif.type == 'friend_accepted') {
                         context.go('/friends');
+                      } else if (notif.type == 'thought_shared') {
+                        if (notif.referenceId != null) {
+                          context.push('/journal/${notif.referenceId}');
+                        } else {
+                          context.go('/memories');
+                        }
                       } else {
                         context.go('/feed');
                       }

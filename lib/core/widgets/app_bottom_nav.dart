@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../../features/companions/presentation/controllers/companions_controller.dart';
 import '../../features/notifications/presentation/controllers/notifications_controller.dart';
 
 class AppBottomNav extends ConsumerWidget {
@@ -17,7 +18,7 @@ class AppBottomNav extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final unread = ref.watch(unreadNotificationsCountProvider);
+    final incomingRequests = ref.watch(incomingRequestsCountProvider);
 
     return Container(
       decoration: const BoxDecoration(
@@ -62,7 +63,7 @@ class AppBottomNav extends ConsumerWidget {
                 icon: LucideIcons.users,
                 label: 'Circle',
                 isSelected: currentIndex == 3,
-                badge: unread > 0 ? unread : null,
+                badge: incomingRequests > 0 ? incomingRequests : null,
                 onTap: () => onTabSelected(3),
               ),
               _NavItem(

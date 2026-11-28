@@ -1,7 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/models/companion_model.dart';
+import '../../../../shared/models/companion_request_model.dart';
 import '../../../../shared/models/memory_model.dart';
 import '../../../../shared/models/user_model.dart';
+import '../../../authentication/presentation/controllers/auth_controller.dart';
+import '../../../journal/presentation/controllers/journal_controller.dart';
+import '../../../notifications/presentation/controllers/notifications_controller.dart';
 import '../../data/companions_repository.dart';
 
 final companionsListProvider = FutureProvider.autoDispose<List<CompanionModel>>((ref) async {
@@ -12,6 +16,12 @@ final companionsListProvider = FutureProvider.autoDispose<List<CompanionModel>>(
 final companionRequestsProvider = FutureProvider.autoDispose<List<CompanionRequestModel>>((ref) async {
   final repo = ref.watch(companionsRepositoryProvider);
   return repo.getRequests();
+});
+
+final incomingRequestsCountProvider = Provider.autoDispose<int>((ref) {
+  final requests = ref.watch(companionRequestsProvider).value ?? [];
+  final currentUserId = ref.watch(authStateProvider).value?.id ?? 0;
+  return requests.where((r) => r.receiverId == currentUserId && r.status == 'pending').length;
 });
 
 final companionSharedMemoriesProvider =
@@ -43,6 +53,9 @@ class CompanionsNotifier extends StateNotifier<AsyncValue<void>> {
       await _repo.acceptRequest(requestId);
       _ref.invalidate(companionRequestsProvider);
       _ref.invalidate(companionsListProvider);
+      _ref.invalidate(notificationsListProvider);
+      _ref.invalidate(unreadNotificationsCountProvider);
+      _ref.invalidate(sharedWithMeThoughtsProvider);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
       rethrow;
@@ -53,6 +66,8 @@ class CompanionsNotifier extends StateNotifier<AsyncValue<void>> {
     try {
       await _repo.rejectRequest(requestId);
       _ref.invalidate(companionRequestsProvider);
+      _ref.invalidate(notificationsListProvider);
+      _ref.invalidate(unreadNotificationsCountProvider);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
       rethrow;

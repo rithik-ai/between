@@ -155,6 +155,12 @@ const acceptRequest = async (req, res, next) => {
     // Update request status
     await run('UPDATE companion_requests SET status = \'accepted\', updated_at = CURRENT_TIMESTAMP WHERE id = ?', [requestId]);
 
+    // Mark the companion request notification as read so the badge clears
+    await run(
+      "UPDATE notifications SET is_read = 1 WHERE user_id = ? AND type IN ('companion_request', 'friend_request') AND reference_id = ?",
+      [currentUserId, requestId]
+    );
+
     // Establish bidirectional companionship
     await run(
       `INSERT INTO companions (user_id, companion_id) VALUES (?, ?)
@@ -196,6 +202,12 @@ const rejectRequest = async (req, res, next) => {
     }
 
     await run('UPDATE companion_requests SET status = \'rejected\', updated_at = CURRENT_TIMESTAMP WHERE id = ?', [requestId]);
+
+    // Mark the companion request notification as read
+    await run(
+      "UPDATE notifications SET is_read = 1 WHERE user_id = ? AND type IN ('companion_request', 'friend_request') AND reference_id = ?",
+      [currentUserId, requestId]
+    );
 
     return res.status(200).json({ message: 'Companion request declined.' });
   } catch (error) {

@@ -12,6 +12,7 @@ import '../../../../shared/models/memory_model.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../../journal/presentation/controllers/journal_controller.dart';
 import '../../../memories/presentation/controllers/memories_controller.dart';
+import '../../../notifications/presentation/controllers/notifications_controller.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -22,6 +23,8 @@ class HomeScreen extends ConsumerWidget {
     final user = userAsync.value;
     final journalAsync = ref.watch(journalListProvider);
     final memoriesAsync = ref.watch(memoriesListProvider);
+    final sharedThoughtsAsync = ref.watch(sharedWithMeThoughtsProvider);
+    final unreadNotifs = ref.watch(unreadNotificationsCountProvider);
 
     final now = DateTime.now();
     final todayFormatted = DateFormat('EEEE, MMMM d').format(now);
@@ -68,7 +71,15 @@ class HomeScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.bell, size: 20),
+            icon: Badge(
+              isLabelVisible: unreadNotifs > 0,
+              label: Text(
+                '$unreadNotifs',
+                style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
+              ),
+              backgroundColor: AppColors.accent,
+              child: const Icon(LucideIcons.bell, size: 20),
+            ),
             tooltip: 'Activity',
             onPressed: () => context.push('/notifications'),
           ),
@@ -86,6 +97,8 @@ class HomeScreen extends ConsumerWidget {
         onRefresh: () async {
           ref.invalidate(journalListProvider);
           ref.invalidate(memoriesListProvider);
+          ref.invalidate(sharedWithMeThoughtsProvider);
+          ref.invalidate(unreadNotificationsCountProvider);
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -214,6 +227,9 @@ class HomeScreen extends ConsumerWidget {
               // ── On This Day Section (Minimal, Warm) ──────────────────────────
               _buildOnThisDaySection(context, memoriesAsync, now),
               const SizedBox(height: 28),
+
+              // ── Circle Shared Thoughts (Prominently visible when friends share) ──
+              _buildSharedThoughtsSection(context, sharedThoughtsAsync, user?.id),
 
               // ── Recent Diary Entries (Chronological) ────────────────────────
               Row(
@@ -596,6 +612,140 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSharedThoughtsSection(
+    BuildContext context,
+    AsyncValue<List<JournalEntryModel>> sharedThoughtsAsync,
+    int? currentUserId,
+  ) {
+    return sharedThoughtsAsync.when(
+      data: (allShared) {
+        if (allShared.isEmpty) return const SizedBox.shrink();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const Icon(LucideIcons.feather, size: 18, color: AppColors.accent),
+                    const SizedBox(width: 8),
+                    Text('Shared By Your Circle', style: AppTypography.titleLarge),
+                  ],
+                ),
+                GestureDetector(
+                  onTap: () => context.push('/memories'),
+                  child: Text(
+                    'View All',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.accentSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ...allShared.take(5).map((entry) {
+              final isMe = currentUserId != null && entry.userId == currentUserId;
+              final authorName = isMe
+                  ? 'You'
+                  : (entry.authorDisplayName ?? entry.authorUsername ?? 'Friend');
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: AppCard(
+                  onTap: () => context.push('/journal/${entry.id}'),
+                  padding: const EdgeInsets.all(16),
+                  backgroundColor: AppColors.card,
+                  borderColor: AppColors.accent.withValues(alpha: 0.25),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 14,
+                            backgroundColor: AppColors.surfaceSecondary,
+                            backgroundImage: (entry.authorAvatarUrl != null && entry.authorAvatarUrl!.isNotEmpty)
+                                ? NetworkImage(AppConfig.buildMediaUrl(entry.authorAvatarUrl))
+                                : null,
+                            child: (entry.authorAvatarUrl == null || entry.authorAvatarUrl!.isEmpty)
+                                ? Text(
+                                    authorName.isNotEmpty ? authorName[0].toUpperCase() : '?',
+                                    style: AppTypography.caption.copyWith(fontWeight: FontWeight.w700),
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  authorName,
+                                  style: AppTypography.titleSmall.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+                                ),
+                                Text(
+                                  isMe
+                                      ? (entry.sharingType == 'selected' ? 'Shared with selected' : 'Shared with circle')
+                                      : 'Shared with circle • ${DateFormat("MMM d, h:mm a").format(entry.entryDate)}',
+                                  style: AppTypography.caption.copyWith(color: AppColors.textTertiary, fontSize: 10),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (entry.mood != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceSecondary,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                entry.mood!,
+                                style: AppTypography.caption.copyWith(fontSize: 10, color: AppColors.accent),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(entry.title, style: AppTypography.titleMedium.copyWith(fontSize: 15)),
+                      const SizedBox(height: 4),
+                      Text(
+                        entry.content,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.diaryText.copyWith(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
+                      ),
+                      if (entry.imageUrl != null && entry.imageUrl!.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(
+                            AppConfig.buildMediaUrl(entry.imageUrl),
+                            height: 140,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 20),
+          ],
+        );
+      },
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
     );
   }
 
