@@ -81,21 +81,44 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(
-                      'Between Us',
-                      style: AppTypography.monoMeta.copyWith(
-                        fontSize: 12,
-                        letterSpacing: 1.2,
-                        color: AppColors.accent,
-                        fontWeight: FontWeight.w600,
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.border),
+                        image: const DecorationImage(
+                          image: AssetImage('assets/icon/app_logo.png'),
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 10),
                     Text(
-                      ' • by Rithik',
-                      style: AppTypography.caption.copyWith(
-                        fontSize: 12,
-                        color: AppColors.textTertiary,
+                      'Between Us',
+                      style: AppTypography.titleMedium.copyWith(
+                        fontSize: 16,
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.accent.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.accent.withValues(alpha: 0.3)),
+                      ),
+                      child: Text(
+                        'by Rithik',
+                        style: AppTypography.caption.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.accent,
+                        ),
                       ),
                     ),
                   ],
@@ -242,15 +265,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 36),
+                const SizedBox(height: 32),
                 Center(
-                  child: Text(
-                    'by Rithik',
-                    style: AppTypography.monoMeta.copyWith(
-                      fontSize: 11,
-                      letterSpacing: 1.0,
-                      color: AppColors.textTertiary,
-                      fontWeight: FontWeight.w500,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSecondary,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(LucideIcons.heart, size: 14, color: AppColors.accent),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Between Us  •  by Rithik',
+                          style: AppTypography.monoMeta.copyWith(
+                            fontSize: 12,
+                            letterSpacing: 1.0,
+                            color: AppColors.accent,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
