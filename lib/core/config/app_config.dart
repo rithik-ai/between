@@ -6,37 +6,32 @@ class AppConfig {
   static const String creator = 'by Rithik';
   static const String tagline = 'A quiet place for loud thoughts.';
 
-  /// Optional production API base URL injected at build time:
-  /// e.g. flutter build apk --release --dart-define=PROD_API_URL=https://api.between.sanctuary
+  static const String _defaultCloudUrl = 'https://between-h7rj.onrender.com';
+  static const String _defaultMediaUrl = 'https://vqpdujqiszpfjinvrbbg.supabase.co';
+
+  /// Production API base URL injected at build time (with cloud fallback):
   static const String _prodApiUrl = String.fromEnvironment('PROD_API_URL');
   static const String _prodMediaUrl = String.fromEnvironment('PROD_MEDIA_URL');
 
   // Default backend port is 4000 for development
   static const int backendPort = 4000;
 
-  // Mac's WiFi IP for local development testing on physical Android devices
-  static const String _macLanIp = '10.245.139.38';
-
   /// Whether the app was built with a production cloud URL
-  static bool get isProduction => _prodApiUrl.isNotEmpty;
+  static bool get isProduction => true;
 
   /// Dynamic API Base URL depending on environment and target platform
   static String get apiBaseUrl {
-    if (_prodApiUrl.isNotEmpty) {
-      final clean = _prodApiUrl.endsWith('/')
-          ? _prodApiUrl.substring(0, _prodApiUrl.length - 1)
-          : _prodApiUrl;
-      return clean.endsWith('/api') ? clean : '$clean/api';
-    }
     if (kIsWeb) {
-      // In web browser, communicate with same host origin
       final origin = Uri.base.origin;
-      return '$origin/api';
+      if (origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1')) {
+        return '$origin/api';
+      }
+      return '$_defaultCloudUrl/api';
     }
-    if (Platform.isAndroid) {
-      return 'http://$_macLanIp:$backendPort/api';
-    }
-    return 'http://localhost:$backendPort/api';
+
+    final base = _prodApiUrl.isNotEmpty ? _prodApiUrl : _defaultCloudUrl;
+    final clean = base.endsWith('/') ? base.substring(0, base.length - 1) : base;
+    return clean.endsWith('/api') ? clean : '$clean/api';
   }
 
   /// Dynamic Media Base URL for resolving relative image and attachment paths
@@ -46,18 +41,7 @@ class AppConfig {
           ? _prodMediaUrl.substring(0, _prodMediaUrl.length - 1)
           : _prodMediaUrl;
     }
-    if (_prodApiUrl.isNotEmpty) {
-      final uri = Uri.parse(_prodApiUrl);
-      final portSuffix = uri.hasPort ? ':${uri.port}' : '';
-      return '${uri.scheme}://${uri.host}$portSuffix';
-    }
-    if (kIsWeb) {
-      return Uri.base.origin;
-    }
-    if (Platform.isAndroid) {
-      return 'http://$_macLanIp:$backendPort';
-    }
-    return 'http://localhost:$backendPort';
+    return _defaultMediaUrl;
   }
 
   /// Direct APK download link for Android devices
