@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/authentication/presentation/controllers/auth_controller.dart';
+import '../../shared/models/user_model.dart';
 import '../../features/authentication/presentation/screens/forgot_password_screen.dart';
 import '../../features/authentication/presentation/screens/login_screen.dart';
 import '../../features/authentication/presentation/screens/profile_setup_screen.dart';
@@ -19,35 +21,54 @@ import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../widgets/app_scaffold.dart';
 
+class RouterNotifier extends ChangeNotifier {
+  final Ref _ref;
+
+  RouterNotifier(this._ref) {
+    _ref.listen<AsyncValue<UserModel?>>(
+      authStateProvider,
+      (previous, next) => notifyListeners(),
+    );
+  }
+
+  String? redirect(BuildContext context, GoRouterState state) {
+    final authState = _ref.read(authStateProvider);
+    final isLoading = authState.isLoading;
+    final isAuthenticated = authState.hasValue && authState.value != null;
+    final path = state.matchedLocation;
+
+    if (isLoading) return null;
+
+    final isAuthPath = path == '/welcome' ||
+        path == '/login' ||
+        path == '/register' ||
+        path == '/forgot-password';
+
+    // Not authenticated -> must be on an auth path (welcome/login/register)
+    if (!isAuthenticated && !isAuthPath) {
+      return '/welcome';
+    }
+
+    // Authenticated -> redirect away from auth screens to main sanctuary home
+    if (isAuthenticated && isAuthPath) {
+      return '/home';
+    }
+
+    return null;
+  }
+}
+
+final routerNotifierProvider = Provider<RouterNotifier>((ref) {
+  return RouterNotifier(ref);
+});
+
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
+  final notifier = ref.watch(routerNotifierProvider);
 
   return GoRouter(
     initialLocation: '/welcome',
-    redirect: (context, state) {
-      final isLoading = authState.isLoading;
-      final isAuthenticated = authState.hasValue && authState.value != null;
-      final path = state.matchedLocation;
-
-      if (isLoading) return null;
-
-      final isAuthPath = path == '/welcome' ||
-          path == '/login' ||
-          path == '/register' ||
-          path == '/forgot-password';
-
-      // Not authenticated -> must be on an auth path (welcome/login/register)
-      if (!isAuthenticated && !isAuthPath) {
-        return '/welcome';
-      }
-
-      // Authenticated -> redirect away from auth screens to main sanctuary home
-      if (isAuthenticated && isAuthPath) {
-        return '/home';
-      }
-
-      return null;
-    },
+    refreshListenable: notifier,
+    redirect: notifier.redirect,
     routes: [
       GoRoute(
         path: '/welcome',

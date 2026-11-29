@@ -15,6 +15,10 @@ if (isPostgres) {
     ssl: env.DATABASE_URL.includes('localhost') || env.DATABASE_URL.includes('127.0.0.1')
       ? false
       : { rejectUnauthorized: false },
+    max: 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000,
+    keepAlive: true,
   });
 
   pool.on('error', (err) => {

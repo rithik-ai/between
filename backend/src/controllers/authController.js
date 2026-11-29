@@ -13,20 +13,20 @@ const register = async (req, res, next) => {
     const cleanUsername = username.trim().toLowerCase();
     const cleanEmail = email.trim().toLowerCase();
 
-    // Check for duplicate username
-    const existingUsername = await get('SELECT id FROM users WHERE username = ?', [cleanUsername]);
-    if (existingUsername) {
-      return res.status(400).json({ error: 'This username is already claimed in the archive.' });
-    }
-
-    // Check for duplicate email
-    const existingEmail = await get('SELECT id FROM users WHERE email = ?', [cleanEmail]);
-    if (existingEmail) {
+    // Check for duplicate username or email in a SINGLE query
+    const existing = await get(
+      'SELECT id, username, email FROM users WHERE username = ? OR email = ? LIMIT 1',
+      [cleanUsername, cleanEmail]
+    );
+    if (existing) {
+      if (existing.username === cleanUsername) {
+        return res.status(400).json({ error: 'This username is already claimed in the archive.' });
+      }
       return res.status(400).json({ error: 'An archive is already registered with this email address.' });
     }
 
-    // Hash password with bcrypt
-    const salt = await bcrypt.genSalt(12);
+    // Hash password with bcrypt (10 rounds is fast and secure)
+    const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password, salt);
 
     const result = await run(
@@ -36,13 +36,17 @@ const register = async (req, res, next) => {
     );
 
     const userId = result.lastID;
-    const user = await get(
-      `SELECT id, username, email, display_name, bio, avatar_url, created_at,
-       (SELECT COUNT(*) FROM memories WHERE user_id = ?) AS memory_count,
-       (SELECT COUNT(*) FROM companions WHERE user_id = ?) AS companion_count
-       FROM users WHERE id = ?`,
-      [userId, userId, userId]
-    );
+    const user = {
+      id: userId,
+      username: cleanUsername,
+      email: cleanEmail,
+      display_name: display_name.trim(),
+      bio: null,
+      avatar_url: null,
+      created_at: new Date().toISOString(),
+      memory_count: 0,
+      companion_count: 0,
+    };
 
     const token = generateToken({ userId: user.id });
 
@@ -65,26 +69,24 @@ const login = async (req, res, next) => {
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    const userWithHash = await get('SELECT * FROM users WHERE email = ?', [cleanEmail]);
+    const user = await get(
+      `SELECT id, username, email, password_hash, display_name, bio, avatar_url, created_at,
+       (SELECT COUNT(*) FROM memories WHERE user_id = users.id) AS memory_count,
+       (SELECT COUNT(*) FROM companions WHERE user_id = users.id) AS companion_count
+       FROM users WHERE email = ?`,
+      [cleanEmail]
+    );
 
-    if (!userWithHash) {
+    if (!user) {
       return res.status(401).json({ error: 'Invalid email or password credentials.' });
     }
 
-    const isMatch = await bcrypt.compare(password, userWithHash.password_hash);
+    const isMatch = await bcrypt.compare(password, user.password_hash);
     if (!isMatch) {
       return res.status(401).json({ error: 'Invalid email or password credentials.' });
     }
 
-    const userId = userWithHash.id;
-    const user = await get(
-      `SELECT id, username, email, display_name, bio, avatar_url, created_at,
-       (SELECT COUNT(*) FROM memories WHERE user_id = ?) AS memory_count,
-       (SELECT COUNT(*) FROM companions WHERE user_id = ?) AS companion_count
-       FROM users WHERE id = ?`,
-      [userId, userId, userId]
-    );
-
+    delete user.password_hash;
     const token = generateToken({ userId: user.id });
 
     return res.status(200).json({
@@ -147,7 +149,7 @@ const resetPassword = async (req, res, next) => {
       return res.status(404).json({ error: 'No sanctuary found for this email address.' });
     }
 
-    const salt = await bcrypt.genSalt(12);
+    const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(new_password, salt);
 
     await run('UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [passwordHash, user.id]);
