@@ -28,6 +28,9 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
   final _commentController = TextEditingController();
   List<CommentModel> _comments = [];
   bool _loadingComments = true;
+  String? _optimisticReaction;
+  int? _optimisticReactionsCount;
+  bool _hasOptimisticReaction = false;
   bool _isSubmittingComment = false;
   int _activeMediaIndex = 0;
 
@@ -82,13 +85,37 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
     }
   }
 
-  Future<void> _toggleReaction(String reactionType) async {
+  Future<void> _toggleReaction(MemoryModel memory, String reactionType) async {
+    final prevReaction = _hasOptimisticReaction ? _optimisticReaction : memory.userReaction;
+    final prevCount = _hasOptimisticReaction ? (_optimisticReactionsCount ?? 0) : memory.reactionsCount;
+
+    String? nextReaction;
+    int nextCount = prevCount;
+    if (prevReaction == reactionType) {
+      nextReaction = null;
+      nextCount = (prevCount - 1).clamp(0, 999999);
+    } else {
+      if (prevReaction == null) {
+        nextCount = prevCount + 1;
+      }
+      nextReaction = reactionType;
+    }
+
+    setState(() {
+      _hasOptimisticReaction = true;
+      _optimisticReaction = nextReaction;
+      _optimisticReactionsCount = nextCount;
+    });
+
     try {
       final repo = ref.read(memoriesRepositoryProvider);
       await repo.toggleReaction(widget.memoryId, reactionType);
       ref.invalidate(memoryDetailProvider(widget.memoryId));
     } catch (e) {
       if (mounted) {
+        setState(() {
+          _hasOptimisticReaction = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Reaction error: $e')),
         );
@@ -323,9 +350,13 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: ['😂', '❤️', '😭', '🥲', '👏'].map((emoji) {
-                    final isSelected = memory.userReaction == emoji;
+                    final activeReaction = _hasOptimisticReaction ? _optimisticReaction : memory.userReaction;
+                    final activeCount = _hasOptimisticReaction
+                        ? (_optimisticReactionsCount ?? memory.reactionsCount)
+                        : memory.reactionsCount;
+                    final isSelected = activeReaction == emoji;
                     return GestureDetector(
-                      onTap: () => _toggleReaction(emoji),
+                      onTap: () => _toggleReaction(memory, emoji),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
@@ -341,10 +372,10 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(emoji, style: const TextStyle(fontSize: 16)),
-                            if (isSelected && memory.reactionsCount > 0) ...[
+                            if (isSelected && activeCount > 0) ...[
                               const SizedBox(width: 5),
                               Text(
-                                '${memory.reactionsCount}',
+                                '$activeCount',
                                 style: AppTypography.monoMeta.copyWith(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,

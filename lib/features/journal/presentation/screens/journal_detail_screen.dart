@@ -167,12 +167,15 @@ class JournalDetailScreen extends ConsumerWidget {
                     spacing: 8,
                     runSpacing: 8,
                     children: _reactionEmojis.map((emoji) {
-                      final count = entry.reactionCounts[emoji] ?? 0;
-                      final isSelected = entry.userReaction == emoji;
+                      final optimistic = ref.watch(optimisticJournalReactionsProvider)[entry.id];
+                      final counts = optimistic != null ? optimistic.counts : entry.reactionCounts;
+                      final userReaction = optimistic != null ? optimistic.userReaction : entry.userReaction;
+                      final count = counts[emoji] ?? 0;
+                      final isSelected = userReaction == emoji;
                       return GestureDetector(
                         onTap: () => ref
                             .read(journalNotifierProvider.notifier)
-                            .toggleReaction(entry.id, emoji),
+                            .toggleReaction(entry, emoji),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(

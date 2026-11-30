@@ -22,7 +22,11 @@ class ProfileScreen extends ConsumerWidget {
     final friendsAsync = ref.watch(companionsListProvider);
     final friendsCount = friendsAsync.value?.length ?? user?.companionCount ?? 0;
     final memoriesAsync = ref.watch(memoriesListProvider);
-    final memoriesCount = memoriesAsync.value?.length ?? user?.memoryCount ?? 0;
+    final memoriesCount = memoriesAsync.value
+            ?.where((m) => user != null && m.userId == user.id)
+            .length ??
+        user?.memoryCount ??
+        0;
     final journalAsync = ref.watch(journalListProvider);
     final journalCount = journalAsync.value?.length ?? 0;
 

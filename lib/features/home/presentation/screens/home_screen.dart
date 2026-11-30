@@ -309,7 +309,10 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               memoriesAsync.when(
                 data: (memories) {
-                  if (memories.isEmpty) {
+                  final ownMemories = memories
+                      .where((m) => user == null || m.userId == user.id)
+                      .toList();
+                  if (ownMemories.isEmpty) {
                     return AppCard(
                       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
                       child: Center(
@@ -330,7 +333,10 @@ class HomeScreen extends ConsumerWidget {
                   }
 
                   return Column(
-                    children: memories.take(3).map((mem) => _buildMemoryCard(context, mem)).toList(),
+                    children: ownMemories
+                        .take(3)
+                        .map((mem) => _buildMemoryCard(context, mem, user?.id))
+                        .toList(),
                   );
                 },
                 loading: () => const Center(
@@ -545,8 +551,12 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMemoryCard(BuildContext context, MemoryModel memory) {
+  Widget _buildMemoryCard(BuildContext context, MemoryModel memory, [int? currentUserId]) {
     final hasImage = memory.media.isNotEmpty;
+    final isOwn = currentUserId == null || memory.userId == currentUserId;
+    final badgeText = isOwn
+        ? (memory.visibility == 'private' ? 'Personal' : 'Shared with Circle')
+        : 'By ${memory.authorDisplayName ?? memory.authorUsername ?? 'Friend'}';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -562,7 +572,7 @@ class HomeScreen extends ConsumerWidget {
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
                   child: Image.network(
-                    '${AppConfig.mediaBaseUrl}${memory.media.first.url}',
+                    AppConfig.buildMediaUrl(memory.media.first.url),
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(
                       color: AppColors.surfaceSecondary,
@@ -586,10 +596,10 @@ class HomeScreen extends ConsumerWidget {
                         style: AppTypography.monoMeta.copyWith(fontSize: 11),
                       ),
                       Text(
-                        memory.visibility == 'private' ? 'Personal' : 'Shared with Circle',
+                        badgeText,
                         style: AppTypography.monoMeta.copyWith(
                           fontSize: 10,
-                          color: memory.visibility == 'private'
+                          color: isOwn && memory.visibility == 'private'
                               ? AppColors.textTertiary
                               : AppColors.accentSecondary,
                         ),
@@ -745,12 +755,15 @@ class HomeScreen extends ConsumerWidget {
                         spacing: 6,
                         runSpacing: 6,
                         children: ['😂', '❤️', '😭', '🥲', '👏'].map((emoji) {
-                          final count = entry.reactionCounts[emoji] ?? 0;
-                          final isSelected = entry.userReaction == emoji;
+                          final optimistic = ref.watch(optimisticJournalReactionsProvider)[entry.id];
+                          final counts = optimistic != null ? optimistic.counts : entry.reactionCounts;
+                          final userReaction = optimistic != null ? optimistic.userReaction : entry.userReaction;
+                          final count = counts[emoji] ?? 0;
+                          final isSelected = userReaction == emoji;
                           return GestureDetector(
                             onTap: () => ref
                                 .read(journalNotifierProvider.notifier)
-                                .toggleReaction(entry.id, emoji),
+                                .toggleReaction(entry, emoji),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(

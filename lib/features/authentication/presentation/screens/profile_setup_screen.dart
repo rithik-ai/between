@@ -1,9 +1,10 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -20,7 +21,8 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final _bioController = TextEditingController();
   final _displayNameController = TextEditingController();
-  File? _avatarFile;
+  Uint8List? _avatarBytes;
+  String? _avatarFileName;
   bool _isLoading = false;
 
   @override
@@ -45,9 +47,13 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     try {
       final image = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
       if (image != null) {
-        setState(() {
-          _avatarFile = File(image.path);
-        });
+        final bytes = await image.readAsBytes();
+        if (mounted) {
+          setState(() {
+            _avatarBytes = bytes;
+            _avatarFileName = image.name;
+          });
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -64,10 +70,21 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       await ref.read(authStateProvider.notifier).updateProfile(
             displayName: _displayNameController.text.trim(),
             bio: _bioController.text.trim(),
-            avatarPath: _avatarFile?.path,
+            avatarBytes: _avatarBytes,
+            avatarFileName: _avatarFileName,
           );
       if (mounted) {
-        context.go('/home');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Profile updated!'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/home');
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -84,8 +101,25 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final user = ref.watch(authStateProvider).value;
+    final existingAvatarUrl = (user?.avatarUrl != null && user!.avatarUrl!.isNotEmpty)
+        ? AppConfig.buildMediaUrl(user.avatarUrl)
+        : null;
+    final ImageProvider? avatarImage = _avatarBytes != null
+        ? MemoryImage(_avatarBytes!)
+        : (existingAvatarUrl != null ? NetworkImage(existingAvatarUrl) : null);
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: context.canPop()
+          ? AppBar(
+              backgroundColor: AppColors.background,
+              leading: IconButton(
+                icon: const Icon(LucideIcons.arrowLeft, size: 20),
+                onPressed: () => context.pop(),
+              ),
+            )
+          : null,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -115,14 +149,14 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                           color: AppColors.surfaceSecondary,
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.borderStrong, width: 1.5),
-                          image: _avatarFile != null
+                          image: avatarImage != null
                               ? DecorationImage(
-                                  image: FileImage(_avatarFile!),
+                                  image: avatarImage,
                                   fit: BoxFit.cover,
                                 )
                               : null,
                         ),
-                        child: _avatarFile == null
+                        child: avatarImage == null
                             ? const Center(
                                 child: Icon(
                                   LucideIcons.user,

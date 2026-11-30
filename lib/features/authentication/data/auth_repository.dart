@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/api_client.dart';
@@ -91,9 +93,26 @@ class AuthRepository {
     String? displayName,
     String? bio,
     String? avatarPath,
+    Uint8List? avatarBytes,
+    String? avatarFileName,
   }) async {
-    if (avatarPath != null) {
-      final file = await http.MultipartFile.fromPath('avatar', avatarPath);
+    if (avatarBytes != null || avatarPath != null) {
+      http.MultipartFile file;
+      if (avatarBytes != null) {
+        final rawName = (avatarFileName != null && avatarFileName.isNotEmpty)
+            ? avatarFileName
+            : 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        final ext = rawName.contains('.') ? rawName.split('.').last.toLowerCase() : 'jpg';
+        final subType = (ext == 'png') ? 'png' : (ext == 'webp' ? 'webp' : 'jpeg');
+        file = http.MultipartFile.fromBytes(
+          'avatar',
+          avatarBytes,
+          filename: rawName,
+          contentType: MediaType('image', subType),
+        );
+      } else {
+        file = await http.MultipartFile.fromPath('avatar', avatarPath!);
+      }
       final response = await _client.uploadFilesPut(
         'users/me',
         fields: {

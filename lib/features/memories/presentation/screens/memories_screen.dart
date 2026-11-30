@@ -310,6 +310,11 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> with SingleTick
 
   Widget _buildTimelineItem(MemoryModel memory) {
     final hasImage = memory.media.isNotEmpty;
+    final currentUserId = ref.watch(authStateProvider).value?.id;
+    final isOwn = currentUserId != null && memory.userId == currentUserId;
+    final authorLabel = isOwn
+        ? (memory.visibility == 'private' ? 'Private' : 'Circle (You)')
+        : 'By ${memory.authorDisplayName ?? memory.authorUsername ?? 'Friend'}';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -325,7 +330,7 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> with SingleTick
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
                   child: Image.network(
-                    '${AppConfig.mediaBaseUrl}${memory.media.first.url}',
+                    AppConfig.buildMediaUrl(memory.media.first.url),
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(
                       color: AppColors.surfaceSecondary,
@@ -351,12 +356,16 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> with SingleTick
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceSecondary,
+                          color: isOwn ? AppColors.surfaceSecondary : AppColors.accent.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          memory.visibility == 'private' ? 'Private' : 'Circle',
-                          style: AppTypography.monoMeta.copyWith(fontSize: 10, color: AppColors.textPrimary),
+                          authorLabel,
+                          style: AppTypography.monoMeta.copyWith(
+                            fontSize: 10,
+                            color: isOwn ? AppColors.textPrimary : AppColors.accent,
+                            fontWeight: isOwn ? FontWeight.w500 : FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],

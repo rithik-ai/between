@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/models/user_model.dart';
 import '../../data/auth_repository.dart';
@@ -60,12 +61,16 @@ class AuthController extends StateNotifier<AsyncValue<UserModel?>> {
     String? displayName,
     String? bio,
     String? avatarPath,
+    Uint8List? avatarBytes,
+    String? avatarFileName,
   }) async {
     try {
       final updated = await _repo.updateProfile(
         displayName: displayName,
         bio: bio,
         avatarPath: avatarPath,
+        avatarBytes: avatarBytes,
+        avatarFileName: avatarFileName,
       );
       state = AsyncValue.data(updated);
     } catch (e, st) {

@@ -10,7 +10,7 @@ import '../errors/app_exception.dart';
 class ApiClient {
   final http.Client _client;
   String? _cachedToken;
-  static const Duration _timeout = Duration(seconds: 50);
+  static const Duration _timeout = Duration(seconds: 80);
 
   ApiClient({http.Client? client}) : _client = client ?? http.Client();
 

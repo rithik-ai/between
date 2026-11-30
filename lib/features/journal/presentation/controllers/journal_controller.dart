@@ -161,14 +161,52 @@ class JournalNotifier extends StateNotifier<AsyncValue<void>> {
     }
   }
 
-  Future<void> toggleReaction(int entryId, String reactionType) async {
+  Future<void> toggleReaction(JournalEntryModel entry, String emoji) async {
+    final currentMap = Map<int, ({String? userReaction, Map<String, int> counts})>.from(
+      _ref.read(optimisticJournalReactionsProvider),
+    );
+    final existing = currentMap[entry.id];
+    final prevUserReaction = existing != null ? existing.userReaction : entry.userReaction;
+    final prevCounts = Map<String, int>.from(existing != null ? existing.counts : entry.reactionCounts);
+
+    String? nextReaction;
+    if (prevUserReaction == emoji) {
+      // Remove reaction
+      nextReaction = null;
+      final c = (prevCounts[emoji] ?? 1) - 1;
+      if (c > 0) {
+        prevCounts[emoji] = c;
+      } else {
+        prevCounts.remove(emoji);
+      }
+    } else {
+      // Remove old reaction count if any
+      if (prevUserReaction != null) {
+        final oldC = (prevCounts[prevUserReaction] ?? 1) - 1;
+        if (oldC > 0) {
+          prevCounts[prevUserReaction] = oldC;
+        } else {
+          prevCounts.remove(prevUserReaction);
+        }
+      }
+      // Add new reaction count
+      nextReaction = emoji;
+      prevCounts[emoji] = (prevCounts[emoji] ?? 0) + 1;
+    }
+
+    currentMap[entry.id] = (userReaction: nextReaction, counts: prevCounts);
+    _ref.read(optimisticJournalReactionsProvider.notifier).state = currentMap;
+
     try {
-      await _repo.toggleReaction(entryId, reactionType);
+      await _repo.toggleReaction(entry.id, emoji);
       _ref.invalidate(sharedWithMeThoughtsProvider);
-      _ref.invalidate(journalDetailProvider(entryId));
+      _ref.invalidate(journalDetailProvider(entry.id));
     } catch (_) {}
   }
 }
+
+final optimisticJournalReactionsProvider = StateProvider<
+    Map<int, ({String? userReaction, Map<String, int> counts})>>((ref) => {});
 
 final journalNotifierProvider = StateNotifierProvider<JournalNotifier, AsyncValue<void>>((ref) {
   final repo = ref.watch(journalRepositoryProvider);
