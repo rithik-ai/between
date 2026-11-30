@@ -1,6 +1,7 @@
-import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_provider.dart';
 import '../../../shared/models/interaction_model.dart';
@@ -46,7 +47,7 @@ class MemoriesRepository {
     String? location,
     String visibility = 'private',
     List<String> tags = const [],
-    List<File> mediaFiles = const [],
+    List<XFile> mediaFiles = const [],
   }) async {
     final fields = <String, String>{
       'title': title,
@@ -59,8 +60,19 @@ class MemoriesRepository {
 
     final files = <http.MultipartFile>[];
     for (int i = 0; i < mediaFiles.length; i++) {
-      final f = mediaFiles[i];
-      final multipart = await http.MultipartFile.fromPath('media', f.path);
+      final xfile = mediaFiles[i];
+      final bytes = await xfile.readAsBytes();
+      final rawName = xfile.name.isNotEmpty
+          ? xfile.name
+          : 'memory_${DateTime.now().millisecondsSinceEpoch}_$i.jpg';
+      final ext = rawName.contains('.') ? rawName.split('.').last.toLowerCase() : 'jpg';
+      final subType = (ext == 'png') ? 'png' : (ext == 'webp' ? 'webp' : 'jpeg');
+      final multipart = http.MultipartFile.fromBytes(
+        'media',
+        bytes,
+        filename: rawName,
+        contentType: MediaType('image', subType),
+      );
       files.add(multipart);
     }
 

@@ -16,6 +16,8 @@ class JournalEntryModel {
   final DateTime createdAt;
   final DateTime? updatedAt;
   final bool isSynced; // Local offline indicator
+  final Map<String, int> reactionCounts;
+  final String? userReaction;
 
   JournalEntryModel({
     required this.id,
@@ -35,9 +37,19 @@ class JournalEntryModel {
     required this.createdAt,
     this.updatedAt,
     this.isSynced = true,
+    this.reactionCounts = const {},
+    this.userReaction,
   });
 
   factory JournalEntryModel.fromJson(Map<String, dynamic> json) {
+    final rawCounts = json['reaction_counts'];
+    final Map<String, int> parsedCounts = {};
+    if (rawCounts is Map) {
+      rawCounts.forEach((k, v) {
+        parsedCounts[k.toString()] = (v is int) ? v : int.tryParse(v.toString()) ?? 0;
+      });
+    }
+
     return JournalEntryModel(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
       userId: json['user_id'] is int ? json['user_id'] : int.tryParse(json['user_id'].toString()) ?? 0,
@@ -62,6 +74,8 @@ class JournalEntryModel {
           ? DateTime.tryParse(json['updated_at'].toString())
           : null,
       isSynced: json['is_synced'] != false,
+      reactionCounts: parsedCounts,
+      userReaction: json['user_reaction']?.toString(),
     );
   }
 

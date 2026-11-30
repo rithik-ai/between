@@ -248,6 +248,15 @@ const initSchema = async () => {
         UNIQUE(memory_id, user_id)
       );
 
+      CREATE TABLE IF NOT EXISTS public.journal_reactions (
+        id BIGSERIAL PRIMARY KEY,
+        entry_id BIGINT NOT NULL REFERENCES public.journal_entries(id) ON DELETE CASCADE,
+        user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+        reaction_type TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(entry_id, user_id)
+      );
+
       CREATE TABLE IF NOT EXISTS public.notifications (
         id BIGSERIAL PRIMARY KEY,
         user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
@@ -447,6 +456,17 @@ const initSchema = async () => {
       reaction_type TEXT NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       UNIQUE(memory_id, user_id)
+    )
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS journal_reactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entry_id INTEGER NOT NULL REFERENCES journal_entries(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      reaction_type TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(entry_id, user_id)
     )
   `);
 

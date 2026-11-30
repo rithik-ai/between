@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../shared/models/memory_model.dart';
 import '../../data/memories_repository.dart';
 
@@ -62,7 +62,7 @@ class MemoriesNotifier extends StateNotifier<AsyncValue<void>> {
     String? location,
     String visibility = 'private',
     List<String> tags = const [],
-    List<File> mediaFiles = const [],
+    List<XFile> mediaFiles = const [],
   }) async {
     state = const AsyncValue.loading();
     try {

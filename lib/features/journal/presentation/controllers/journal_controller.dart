@@ -160,6 +160,14 @@ class JournalNotifier extends StateNotifier<AsyncValue<void>> {
       rethrow;
     }
   }
+
+  Future<void> toggleReaction(int entryId, String reactionType) async {
+    try {
+      await _repo.toggleReaction(entryId, reactionType);
+      _ref.invalidate(sharedWithMeThoughtsProvider);
+      _ref.invalidate(journalDetailProvider(entryId));
+    } catch (_) {}
+  }
 }
 
 final journalNotifierProvider = StateNotifierProvider<JournalNotifier, AsyncValue<void>>((ref) {

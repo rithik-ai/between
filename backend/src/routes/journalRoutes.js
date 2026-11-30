@@ -14,5 +14,6 @@ router.get('/:id', journalController.getEntryById);
 router.put('/:id', upload.single('image'), journalController.updateEntry);
 router.delete('/:id', journalController.deleteEntry);
 router.post('/:id/share', journalController.shareEntry);
+router.post('/:id/reactions', journalController.toggleJournalReaction);
 
 module.exports = router;

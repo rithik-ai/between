@@ -1,6 +1,29 @@
 const { get, all, run } = require('../config/database');
 const storage = require('../config/storage');
 
+const ALLOWED_REACTION_EMOJIS = ['😂', '❤️', '😭', '🥲', '👏'];
+
+async function attachJournalReactions(entries, currentUserId) {
+  if (!entries || entries.length === 0) return entries;
+  for (const entry of entries) {
+    const countsRows = await all(
+      'SELECT reaction_type, COUNT(*) AS count FROM journal_reactions WHERE entry_id = ? GROUP BY reaction_type',
+      [entry.id]
+    );
+    const reactionCounts = {};
+    for (const row of countsRows) {
+      reactionCounts[row.reaction_type] = Number(row.count) || 0;
+    }
+    const myRow = await get(
+      'SELECT reaction_type FROM journal_reactions WHERE entry_id = ? AND user_id = ?',
+      [entry.id, currentUserId]
+    );
+    entry.reaction_counts = reactionCounts;
+    entry.user_reaction = myRow ? myRow.reaction_type : null;
+  }
+  return entries;
+}
+
 const getEntries = async (req, res, next) => {
   try {
     const currentUserId = req.user.id;
@@ -45,6 +68,7 @@ const getEntries = async (req, res, next) => {
       entry.shared_with = shares;
     }
 
+    await attachJournalReactions(entries, currentUserId);
     return res.status(200).json({ entries });
   } catch (error) {
     next(error);
@@ -90,6 +114,7 @@ const getSharedWithMe = async (req, res, next) => {
     `;
 
     const entries = await all(sql, [cutoffDate, currentUserId, currentUserId, currentUserId, currentUserId]);
+    await attachJournalReactions(entries, currentUserId);
     return res.status(200).json({ entries });
   } catch (error) {
     next(error);
@@ -149,6 +174,7 @@ const getEntryById = async (req, res, next) => {
       [entryId]
     );
     entry.shared_with = shares;
+    await attachJournalReactions([entry], currentUserId);
 
     return res.status(200).json({ entry });
   } catch (error) {
@@ -356,6 +382,74 @@ const deleteEntry = async (req, res, next) => {
   }
 };
 
+const toggleJournalReaction = async (req, res, next) => {
+  try {
+    const currentUserId = req.user.id;
+    const entryId = req.params.id;
+    const { reaction_type } = req.body;
+
+    const emoji = (reaction_type || '❤️').trim();
+    if (!ALLOWED_REACTION_EMOJIS.includes(emoji)) {
+      return res.status(400).json({ error: 'Invalid reaction emoji.' });
+    }
+
+    const entry = await get('SELECT * FROM journal_entries WHERE id = ?', [entryId]);
+    if (!entry) {
+      return res.status(404).json({ error: 'Journal entry not found.' });
+    }
+
+    const existing = await get(
+      'SELECT id, reaction_type FROM journal_reactions WHERE entry_id = ? AND user_id = ?',
+      [entryId, currentUserId]
+    );
+
+    let status = 'added';
+    let currentReaction = emoji;
+
+    if (existing) {
+      if (existing.reaction_type === emoji) {
+        await run('DELETE FROM journal_reactions WHERE id = ?', [existing.id]);
+        status = 'removed';
+        currentReaction = null;
+      } else {
+        await run('UPDATE journal_reactions SET reaction_type = ? WHERE id = ?', [emoji, existing.id]);
+        status = 'updated';
+      }
+    } else {
+      await run(
+        'INSERT INTO journal_reactions (entry_id, user_id, reaction_type) VALUES (?, ?, ?)',
+        [entryId, currentUserId, emoji]
+      );
+
+      if (entry.user_id !== currentUserId) {
+        const actor = await get('SELECT display_name FROM users WHERE id = ?', [currentUserId]);
+        await run(
+          `INSERT INTO notifications (user_id, type, title, message, reference_id)
+           VALUES (?, 'new_reaction', 'Thought Reaction', ?, ?)`,
+          [entry.user_id, `${actor ? actor.display_name : 'Someone'} reacted ${emoji} to your thought`, entryId]
+        );
+      }
+    }
+
+    const countsRows = await all(
+      'SELECT reaction_type, COUNT(*) AS count FROM journal_reactions WHERE entry_id = ? GROUP BY reaction_type',
+      [entryId]
+    );
+    const reaction_counts = {};
+    for (const row of countsRows) {
+      reaction_counts[row.reaction_type] = Number(row.count) || 0;
+    }
+
+    return res.status(status === 'added' ? 201 : 200).json({
+      reaction: currentReaction,
+      status,
+      reaction_counts,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getEntries,
   getSharedWithMe,
@@ -364,4 +458,5 @@ module.exports = {
   updateEntry,
   shareEntry,
   deleteEntry,
+  toggleJournalReaction,
 };

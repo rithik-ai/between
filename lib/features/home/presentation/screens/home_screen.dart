@@ -233,7 +233,7 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 28),
 
               // ── Circle Shared Thoughts (Prominently visible when friends share) ──
-              _buildSharedThoughtsSection(context, sharedThoughtsAsync, user?.id),
+              _buildSharedThoughtsSection(context, ref, sharedThoughtsAsync, user?.id),
 
               // ── Recent Diary Entries (Chronological) ────────────────────────
               Row(
@@ -621,6 +621,7 @@ class HomeScreen extends ConsumerWidget {
 
   Widget _buildSharedThoughtsSection(
     BuildContext context,
+    WidgetRef ref,
     AsyncValue<List<JournalEntryModel>> sharedThoughtsAsync,
     int? currentUserId,
   ) {
@@ -739,6 +740,49 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         ),
                       ],
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: ['😂', '❤️', '😭', '🥲', '👏'].map((emoji) {
+                          final count = entry.reactionCounts[emoji] ?? 0;
+                          final isSelected = entry.userReaction == emoji;
+                          return GestureDetector(
+                            onTap: () => ref
+                                .read(journalNotifierProvider.notifier)
+                                .toggleReaction(entry.id, emoji),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? AppColors.accent.withValues(alpha: 0.16)
+                                    : AppColors.surfaceSecondary,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isSelected ? AppColors.accent : AppColors.border,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(emoji, style: const TextStyle(fontSize: 14)),
+                                  if (count > 0) ...[
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '$count',
+                                      style: AppTypography.monoMeta.copyWith(
+                                        fontSize: 11,
+                                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                        color: isSelected ? AppColors.accent : AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
                     ],
                   ),
                 ),

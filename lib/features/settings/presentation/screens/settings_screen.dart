@@ -82,7 +82,7 @@ class SettingsScreen extends ConsumerWidget {
                     icon: LucideIcons.keyRound,
                     title: 'Security & Password',
                     subtitle: 'Update credentials and access keys',
-                    onTap: () => context.push('/forgot-password'),
+                    onTap: () => context.push('/security-password'),
                   ),
                 ],
               ),

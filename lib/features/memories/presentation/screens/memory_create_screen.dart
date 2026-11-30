@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,7 +27,7 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
 
   DateTime _selectedDate = DateTime.now();
   String _visibility = 'private';
-  final List<File> _selectedFiles = [];
+  final List<({XFile xfile, Uint8List bytes})> _selectedFiles = [];
   final List<String> _tags = [];
   bool _isLoading = false;
 
@@ -45,9 +45,16 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
       final picker = ImagePicker();
       final images = await picker.pickMultiImage(imageQuality: 85);
       if (images.isNotEmpty) {
-        setState(() {
-          _selectedFiles.addAll(images.map((img) => File(img.path)));
-        });
+        final loaded = <({XFile xfile, Uint8List bytes})>[];
+        for (final img in images) {
+          final bytes = await img.readAsBytes();
+          loaded.add((xfile: img, bytes: bytes));
+        }
+        if (mounted) {
+          setState(() {
+            _selectedFiles.addAll(loaded);
+          });
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -104,7 +111,7 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
             location: _locationController.text.trim(),
             visibility: _visibility,
             tags: _tags,
-            mediaFiles: _selectedFiles,
+            mediaFiles: _selectedFiles.map((f) => f.xfile).toList(),
           );
       if (mounted) {
         context.pop();
@@ -281,8 +288,8 @@ class _MemoryCreateScreenState extends ConsumerState<MemoryCreateScreen> {
                         children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(8),
-                            child: Image.file(
-                              _selectedFiles[i],
+                            child: Image.memory(
+                              _selectedFiles[i].bytes,
                               fit: BoxFit.cover,
                             ),
                           ),

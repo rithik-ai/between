@@ -18,6 +18,7 @@ import '../../features/memories/presentation/screens/memory_create_screen.dart';
 import '../../features/memories/presentation/screens/memory_detail_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/settings/presentation/screens/security_password_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../widgets/app_scaffold.dart';
 
@@ -188,6 +189,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/security-password',
+        builder: (context, state) => const SecurityPasswordScreen(),
       ),
     ],
   );

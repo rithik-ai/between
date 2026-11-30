@@ -39,38 +39,47 @@ class AppBottomNav extends ConsumerWidget {
         child: SizedBox(
           height: 62,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _NavItem(
-                icon: LucideIcons.bookOpen,
-                label: 'Today',
-                isSelected: currentIndex == 0,
-                onTap: () => onTabSelected(0),
+              Expanded(
+                child: _NavItem(
+                  icon: LucideIcons.bookOpen,
+                  label: 'Today',
+                  isSelected: currentIndex == 0,
+                  onTap: () => onTabSelected(0),
+                ),
               ),
-              _NavItem(
-                icon: LucideIcons.archive,
-                label: 'Memories',
-                isSelected: currentIndex == 1,
-                onTap: () => onTabSelected(1),
+              Expanded(
+                child: _NavItem(
+                  icon: LucideIcons.archive,
+                  label: 'Memories',
+                  isSelected: currentIndex == 1,
+                  onTap: () => onTabSelected(1),
+                ),
               ),
-              _NavItem(
-                icon: LucideIcons.calendar,
-                label: 'Calendar',
-                isSelected: currentIndex == 2,
-                onTap: () => onTabSelected(2),
+              Expanded(
+                child: _NavItem(
+                  icon: LucideIcons.calendar,
+                  label: 'Calendar',
+                  isSelected: currentIndex == 2,
+                  onTap: () => onTabSelected(2),
+                ),
               ),
-              _NavItem(
-                icon: LucideIcons.users,
-                label: 'Circle',
-                isSelected: currentIndex == 3,
-                badge: incomingRequests > 0 ? incomingRequests : null,
-                onTap: () => onTabSelected(3),
+              Expanded(
+                child: _NavItem(
+                  icon: LucideIcons.users,
+                  label: 'Circle',
+                  isSelected: currentIndex == 3,
+                  badge: incomingRequests > 0 ? incomingRequests : null,
+                  onTap: () => onTabSelected(3),
+                ),
               ),
-              _NavItem(
-                icon: LucideIcons.user,
-                label: 'Profile',
-                isSelected: currentIndex == 4,
-                onTap: () => onTabSelected(4),
+              Expanded(
+                child: _NavItem(
+                  icon: LucideIcons.user,
+                  label: 'Profile',
+                  isSelected: currentIndex == 4,
+                  onTap: () => onTabSelected(4),
+                ),
               ),
             ],
           ),
@@ -104,7 +113,7 @@ class _NavItem extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -137,6 +146,8 @@ class _NavItem extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppTypography.monoMeta.copyWith(
                 fontSize: 10,
                 color: color,

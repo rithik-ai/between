@@ -7,6 +7,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../controllers/journal_controller.dart';
 
 class JournalDetailScreen extends ConsumerWidget {
@@ -14,9 +15,16 @@ class JournalDetailScreen extends ConsumerWidget {
 
   const JournalDetailScreen({super.key, required this.entryId});
 
+  static const List<String> _reactionEmojis = ['😂', '❤️', '😭', '🥲', '👏'];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final entryAsync = ref.watch(journalDetailProvider(entryId));
+    final currentUser = ref.watch(authStateProvider).value;
+    final isOwner = entryAsync.hasValue &&
+        entryAsync.value != null &&
+        currentUser != null &&
+        entryAsync.value!.userId == currentUser.id;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -26,48 +34,50 @@ class JournalDetailScreen extends ConsumerWidget {
           icon: const Icon(LucideIcons.arrowLeft, size: 20),
           onPressed: () => context.pop(),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(LucideIcons.pencil, size: 18),
-            tooltip: 'Edit Page',
-            onPressed: () {
-              context.push('/journal/edit/$entryId');
-            },
-          ),
-          IconButton(
-            icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.error),
-            tooltip: 'Delete Entry',
-            onPressed: () async {
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (_) => AlertDialog(
-                  backgroundColor: AppColors.card,
-                  title: Text('Delete this diary entry?', style: AppTypography.titleLarge),
-                  content: Text(
-                    'This entry will be permanently erased from your personal volume.',
-                    style: AppTypography.bodyMedium,
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: Text('Cancel', style: AppTypography.bodySmall),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: Text('Delete', style: AppTypography.bodySmall.copyWith(color: AppColors.error)),
-                    ),
-                  ],
+        actions: isOwner
+            ? [
+                IconButton(
+                  icon: const Icon(LucideIcons.pencil, size: 18),
+                  tooltip: 'Edit Page',
+                  onPressed: () {
+                    context.push('/journal/edit/$entryId');
+                  },
                 ),
-              );
+                IconButton(
+                  icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.error),
+                  tooltip: 'Delete Entry',
+                  onPressed: () async {
+                    final confirm = await showDialog<bool>(
+                      context: context,
+                      builder: (_) => AlertDialog(
+                        backgroundColor: AppColors.card,
+                        title: Text('Delete this diary entry?', style: AppTypography.titleLarge),
+                        content: Text(
+                          'This entry will be permanently erased from your personal volume.',
+                          style: AppTypography.bodyMedium,
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: Text('Cancel', style: AppTypography.bodySmall),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            child: Text('Delete', style: AppTypography.bodySmall.copyWith(color: AppColors.error)),
+                          ),
+                        ],
+                      ),
+                    );
 
-              if (confirm == true) {
-                await ref.read(journalNotifierProvider.notifier).deleteEntry(entryId);
-                if (context.mounted) context.pop();
-              }
-            },
-          ),
-          const SizedBox(width: 8),
-        ],
+                    if (confirm == true) {
+                      await ref.read(journalNotifierProvider.notifier).deleteEntry(entryId);
+                      if (context.mounted) context.pop();
+                    }
+                  },
+                ),
+                const SizedBox(width: 8),
+              ]
+            : null,
       ),
       body: entryAsync.when(
         data: (entry) {
@@ -141,7 +151,62 @@ class JournalDetailScreen extends ConsumerWidget {
                   entry.content,
                   style: AppTypography.diaryText,
                 ),
-                const SizedBox(height: 48),
+                if (entry.sharingType != 'private' || !isOwner) ...[
+                  const SizedBox(height: 28),
+                  Container(height: 0.5, color: AppColors.border),
+                  const SizedBox(height: 16),
+                  Text(
+                    'React to this thought',
+                    style: AppTypography.monoMeta.copyWith(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _reactionEmojis.map((emoji) {
+                      final count = entry.reactionCounts[emoji] ?? 0;
+                      final isSelected = entry.userReaction == emoji;
+                      return GestureDetector(
+                        onTap: () => ref
+                            .read(journalNotifierProvider.notifier)
+                            .toggleReaction(entry.id, emoji),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.accent.withValues(alpha: 0.16)
+                                : AppColors.surfaceSecondary,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: isSelected ? AppColors.accent : AppColors.border,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(emoji, style: const TextStyle(fontSize: 16)),
+                              if (count > 0) ...[
+                                const SizedBox(width: 5),
+                                Text(
+                                  '$count',
+                                  style: AppTypography.monoMeta.copyWith(
+                                    fontSize: 12,
+                                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                    color: isSelected ? AppColors.accent : AppColors.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+                const SizedBox(height: 36),
                 Center(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

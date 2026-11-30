@@ -318,31 +318,45 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                 const Divider(),
                 const SizedBox(height: 16),
 
-                // Subtle Reactions Row
-                Row(
-                  children: [
-                    _ReactionPill(
-                      label: 'Heart',
-                      icon: LucideIcons.heart,
-                      isSelected: memory.userReaction == 'heart',
-                      count: memory.reactionsCount,
-                      onTap: () => _toggleReaction('heart'),
-                    ),
-                    const SizedBox(width: 8),
-                    _ReactionPill(
-                      label: 'Warmth',
-                      icon: LucideIcons.sun,
-                      isSelected: memory.userReaction == 'warmth',
-                      onTap: () => _toggleReaction('warmth'),
-                    ),
-                    const SizedBox(width: 8),
-                    _ReactionPill(
-                      label: 'Resonance',
-                      icon: LucideIcons.radio,
-                      isSelected: memory.userReaction == 'resonance',
-                      onTap: () => _toggleReaction('resonance'),
-                    ),
-                  ],
+                // 5 Emoji Reactions Row
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: ['😂', '❤️', '😭', '🥲', '👏'].map((emoji) {
+                    final isSelected = memory.userReaction == emoji;
+                    return GestureDetector(
+                      onTap: () => _toggleReaction(emoji),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppColors.accent.withValues(alpha: 0.16)
+                              : AppColors.surfaceSecondary,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: isSelected ? AppColors.accent : AppColors.border,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(emoji, style: const TextStyle(fontSize: 16)),
+                            if (isSelected && memory.reactionsCount > 0) ...[
+                              const SizedBox(width: 5),
+                              Text(
+                                '${memory.reactionsCount}',
+                                style: AppTypography.monoMeta.copyWith(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.accent,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
                 const SizedBox(height: 28),
 

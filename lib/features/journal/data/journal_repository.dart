@@ -325,4 +325,11 @@ class JournalRepository {
       rethrow;
     }
   }
+
+  Future<Map<String, dynamic>> toggleReaction(int entryId, String reactionType) async {
+    final response = await _client.post('journal/$entryId/reactions', body: {
+      'reaction_type': reactionType,
+    });
+    return response as Map<String, dynamic>;
+  }
 }
