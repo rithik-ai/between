@@ -17,11 +17,37 @@ class AuthController extends StateNotifier<AsyncValue<UserModel?>> {
 
   Future<void> checkAuth() async {
     try {
-      final user = await _repo.getCurrentUser();
+      // 1. Fast local session restore (no network blocking on startup!)
+      final token = await _repo.getToken();
+      if (token == null || token.isEmpty) {
+        state = const AsyncValue.data(null);
+        return;
+      }
+
+      final cachedUser = await _repo.getLocalUser();
+      if (cachedUser != null) {
+        // Immediately show Home with cached user — zero Welcome/Login flicker
+        state = AsyncValue.data(cachedUser);
+        // 2. Verify session validity in background without blocking startup UI
+        _verifySessionInBackground();
+        return;
+      }
+
+      // Token exists but no cached profile yet — fetch from backend
+      final user = await _repo.verifyCurrentUser();
       state = AsyncValue.data(user);
     } catch (_) {
-      // If auth check fails (e.g. invalid/expired token or network), treat as unauthenticated
       state = const AsyncValue.data(null);
+    }
+  }
+
+  Future<void> _verifySessionInBackground() async {
+    try {
+      final verifiedUser = await _repo.verifyCurrentUser();
+      if (!mounted) return;
+      state = AsyncValue.data(verifiedUser);
+    } catch (_) {
+      // Keep cached user on transient network errors
     }
   }
 

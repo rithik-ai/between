@@ -48,11 +48,16 @@ const getMemories = async (req, res, next) => {
 
     const rows = await all(sql, params);
 
-    // Attach media items to each memory
-    for (const mem of rows) {
-      const media = await all('SELECT id, url, media_type, caption FROM media WHERE memory_id = ?', [mem.id]);
-      mem.media = media;
-    }
+    // Attach media items to each memory with resolved/signed URLs
+    await Promise.all(
+      rows.map(async (mem) => {
+        const media = await all('SELECT id, url, media_type, caption FROM media WHERE memory_id = ?', [mem.id]);
+        mem.media = await Promise.all(
+          media.map(async (item) => ({ ...item, url: await storage.resolveUrl(item.url) }))
+        );
+        mem.author_avatar_url = await storage.resolveUrl(mem.author_avatar_url);
+      })
+    );
 
     return res.status(200).json({ memories: rows });
   } catch (error) {
@@ -98,7 +103,10 @@ const getMemoryById = async (req, res, next) => {
     }
 
     const media = await all('SELECT id, url, media_type, caption FROM media WHERE memory_id = ?', [memory.id]);
-    memory.media = media;
+    memory.media = await Promise.all(
+      media.map(async (item) => ({ ...item, url: await storage.resolveUrl(item.url) }))
+    );
+    memory.author_avatar_url = await storage.resolveUrl(memory.author_avatar_url);
 
     return res.status(200).json({ memory });
   } catch (error) {
@@ -136,7 +144,11 @@ const createMemory = async (req, res, next) => {
            VALUES (?, ?, ?, ?)`,
           [memoryId, currentUserId, saved.url, saved.mediaType]
         );
-        mediaList.push({ id: mediaResult.lastID, url: saved.url, media_type: saved.mediaType });
+        mediaList.push({
+          id: mediaResult.lastID,
+          url: saved.resolvedUrl || saved.url,
+          media_type: saved.mediaType,
+        });
       }
     }
 

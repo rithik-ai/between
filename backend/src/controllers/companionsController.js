@@ -1,4 +1,5 @@
 const { get, all, run } = require('../config/database');
+const storage = require('../config/storage');
 
 const getCompanions = async (req, res, next) => {
   try {
@@ -14,7 +15,7 @@ const getCompanions = async (req, res, next) => {
       [currentUserId]
     );
 
-    const formatted = companions.map((row) => ({
+    const formatted = await Promise.all(companions.map(async (row) => ({
       id: row.id,
       user_id: row.user_id,
       companion_id: row.companion_id,
@@ -25,10 +26,10 @@ const getCompanions = async (req, res, next) => {
         email: row.email,
         display_name: row.display_name,
         bio: row.bio,
-        avatar_url: row.avatar_url,
+        avatar_url: await storage.resolveUrl(row.avatar_url),
         memory_count: row.shared_memory_count,
       },
-    }));
+    })));
 
     return res.status(200).json({ companions: formatted });
   } catch (error) {
@@ -51,7 +52,7 @@ const getRequests = async (req, res, next) => {
       [currentUserId, currentUserId]
     );
 
-    const formatted = requests.map((row) => ({
+    const formatted = await Promise.all(requests.map(async (row) => ({
       id: row.id,
       sender_id: row.sender_id,
       receiver_id: row.receiver_id,
@@ -61,15 +62,15 @@ const getRequests = async (req, res, next) => {
         id: row.sender_id,
         username: row.sender_username,
         display_name: row.sender_display_name,
-        avatar_url: row.sender_avatar_url,
+        avatar_url: await storage.resolveUrl(row.sender_avatar_url),
       },
       receiver: {
         id: row.receiver_id,
         username: row.receiver_username,
         display_name: row.receiver_display_name,
-        avatar_url: row.receiver_avatar_url,
+        avatar_url: await storage.resolveUrl(row.receiver_avatar_url),
       },
-    }));
+    })));
 
     return res.status(200).json({ requests: formatted });
   } catch (error) {
@@ -249,7 +250,11 @@ const searchUsers = async (req, res, next) => {
       [`%${cleanQuery}%`, `%${cleanQuery}%`, currentUserId]
     );
 
-    return res.status(200).json({ users });
+    const resolvedUsers = await Promise.all(
+      users.map(async (u) => ({ ...u, avatar_url: await storage.resolveUrl(u.avatar_url) }))
+    );
+
+    return res.status(200).json({ users: resolvedUsers });
   } catch (error) {
     next(error);
   }
@@ -281,9 +286,15 @@ const getSharedMemories = async (req, res, next) => {
       [companionId]
     );
 
-    for (const mem of memories) {
-      mem.media = await all('SELECT id, url, media_type, caption FROM media WHERE memory_id = ?', [mem.id]);
-    }
+    await Promise.all(
+      memories.map(async (mem) => {
+        const media = await all('SELECT id, url, media_type, caption FROM media WHERE memory_id = ?', [mem.id]);
+        mem.media = await Promise.all(
+          media.map(async (item) => ({ ...item, url: await storage.resolveUrl(item.url) }))
+        );
+        mem.author_avatar_url = await storage.resolveUrl(mem.author_avatar_url);
+      })
+    );
 
     return res.status(200).json({ memories });
   } catch (error) {

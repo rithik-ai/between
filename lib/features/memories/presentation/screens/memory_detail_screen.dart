@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/archival_badge.dart';
+import '../../../../core/widgets/user_avatar.dart';
 import '../../../../shared/models/interaction_model.dart';
 import '../../../../shared/models/memory_model.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
@@ -242,9 +243,39 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                   style: AppTypography.displayLarge.copyWith(fontSize: 28),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  dateStr,
-                  style: AppTypography.monoMeta.copyWith(color: AppColors.textSecondary),
+                // Author row (clickable avatar & name -> opens user profile)
+                Row(
+                  children: [
+                    UserAvatar(
+                      avatarUrl: memory.authorAvatarUrl,
+                      displayName: memory.authorDisplayName ?? memory.authorUsername ?? 'Friend',
+                      radius: 16,
+                      onTap: (currentUser != null && currentUser.id == memory.userId)
+                          ? () => context.go('/profile')
+                          : () => context.push('/users/${memory.userId}'),
+                    ),
+                    const SizedBox(width: 10),
+                    GestureDetector(
+                      onTap: (currentUser != null && currentUser.id == memory.userId)
+                          ? () => context.go('/profile')
+                          : () => context.push('/users/${memory.userId}'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            (currentUser != null && currentUser.id == memory.userId)
+                                ? 'You'
+                                : (memory.authorDisplayName ?? memory.authorUsername ?? 'Friend'),
+                            style: AppTypography.titleSmall.copyWith(fontSize: 13),
+                          ),
+                          Text(
+                            dateStr,
+                            style: AppTypography.monoMeta.copyWith(fontSize: 11, color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 if (memory.location != null && memory.location!.isNotEmpty) ...[
                   const SizedBox(height: 4),
@@ -272,12 +303,34 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                             itemBuilder: (ctx, i) {
                               final item = memory.media[i];
                               return Image.network(
-                                '${AppConfig.mediaBaseUrl}${item.url}',
+                                AppConfig.buildMediaUrl(item.url),
                                 fit: BoxFit.cover,
+                                loadingBuilder: (context, child, loadingProgress) {
+                                  if (loadingProgress == null) return child;
+                                  return Container(
+                                    color: AppColors.surfaceRaised,
+                                    child: const Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.accent,
+                                      ),
+                                    ),
+                                  );
+                                },
                                 errorBuilder: (_, __, ___) => Container(
                                   color: AppColors.surfaceRaised,
-                                  child: const Center(
-                                    child: Icon(LucideIcons.image, size: 36, color: AppColors.textTertiary),
+                                  child: Center(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(LucideIcons.imageOff, size: 32, color: AppColors.textTertiary),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          'Unable to load photo',
+                                          style: AppTypography.caption.copyWith(color: AppColors.textTertiary),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               );
@@ -448,9 +501,24 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    comment.authorName,
-                                    style: AppTypography.titleSmall.copyWith(fontSize: 13),
+                                  GestureDetector(
+                                    onTap: isCommentAuthor
+                                        ? () => context.go('/profile')
+                                        : () => context.push('/users/${comment.userId}'),
+                                    child: Row(
+                                      children: [
+                                        UserAvatar(
+                                          avatarUrl: comment.authorAvatarUrl,
+                                          displayName: comment.authorName,
+                                          radius: 12,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          comment.authorName,
+                                          style: AppTypography.titleSmall.copyWith(fontSize: 13),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                   Row(
                                     children: [

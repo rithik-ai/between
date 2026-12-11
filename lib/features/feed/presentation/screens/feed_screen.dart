@@ -287,7 +287,7 @@ class _StoryAvatar extends StatelessWidget {
                     : avatarUrl != null
                         ? ClipOval(
                             child: Image.network(
-                              '${AppConfig.mediaBaseUrl}$avatarUrl',
+                              AppConfig.buildMediaUrl(avatarUrl),
                               fit: BoxFit.cover,
                               errorBuilder: (_, __, ___) => const Center(
                                 child: Icon(LucideIcons.user, size: 24, color: AppColors.textTertiary),
@@ -414,7 +414,7 @@ class _PostCardState extends ConsumerState<_PostCard> {
             GestureDetector(
               onDoubleTap: () => ref.read(feedProvider.notifier).toggleLike(post.id),
               child: Image.network(
-                '${AppConfig.mediaBaseUrl}${post.imageUrl}',
+                AppConfig.buildMediaUrl(post.imageUrl),
                 width: double.infinity,
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Container(
@@ -597,7 +597,7 @@ class _Avatar extends StatelessWidget {
       child: avatarUrl != null
           ? ClipOval(
               child: Image.network(
-                '${AppConfig.mediaBaseUrl}$avatarUrl',
+                AppConfig.buildMediaUrl(avatarUrl),
                 fit: BoxFit.cover,
                 width: radius * 2,
                 height: radius * 2,

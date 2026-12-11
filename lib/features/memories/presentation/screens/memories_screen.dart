@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/user_avatar.dart';
 import '../../../../shared/models/journal_entry_model.dart';
 import '../../../../shared/models/memory_model.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
@@ -243,21 +244,25 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> with SingleTick
           children: [
             Row(
               children: [
-                CircleAvatar(
-                  radius: 14,
+                UserAvatar(
+                  avatarUrl: thought.authorAvatarUrl,
+                  displayName: authorName,
+                  radius: 15,
                   backgroundColor: AppColors.surfaceSecondary,
-                  backgroundImage: (thought.authorAvatarUrl != null && thought.authorAvatarUrl!.isNotEmpty)
-                      ? NetworkImage(AppConfig.buildMediaUrl(thought.authorAvatarUrl))
-                      : null,
-                  child: (thought.authorAvatarUrl == null || thought.authorAvatarUrl!.isEmpty)
-                      ? Text(authorName[0].toUpperCase(), style: AppTypography.monoMeta.copyWith(fontSize: 10, color: AppColors.textPrimary))
-                      : null,
+                  onTap: isMe
+                      ? () => context.go('/profile')
+                      : () => context.push('/users/${thought.userId}'),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    shareSubtitle,
-                    style: AppTypography.titleSmall.copyWith(fontSize: 13),
+                  child: GestureDetector(
+                    onTap: isMe
+                        ? () => context.go('/profile')
+                        : () => context.push('/users/${thought.userId}'),
+                    child: Text(
+                      shareSubtitle,
+                      style: AppTypography.titleSmall.copyWith(fontSize: 13),
+                    ),
                   ),
                 ),
                 Text(
@@ -353,18 +358,21 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> with SingleTick
                         DateFormat('EEEE, d MMM').format(memory.memoryDate),
                         style: AppTypography.monoMeta.copyWith(fontSize: 11),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: isOwn ? AppColors.surfaceSecondary : AppColors.accent.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          authorLabel,
-                          style: AppTypography.monoMeta.copyWith(
-                            fontSize: 10,
-                            color: isOwn ? AppColors.textPrimary : AppColors.accent,
-                            fontWeight: isOwn ? FontWeight.w500 : FontWeight.w700,
+                      GestureDetector(
+                        onTap: isOwn ? null : () => context.push('/users/${memory.userId}'),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: isOwn ? AppColors.surfaceSecondary : AppColors.accent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            authorLabel,
+                            style: AppTypography.monoMeta.copyWith(
+                              fontSize: 10,
+                              color: isOwn ? AppColors.textPrimary : AppColors.accent,
+                              fontWeight: isOwn ? FontWeight.w500 : FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),

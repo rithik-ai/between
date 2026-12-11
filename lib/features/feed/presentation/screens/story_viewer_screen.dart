@@ -134,7 +134,7 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> with Sing
             // Story Media Image
             Center(
               child: Image.network(
-                '${AppConfig.mediaBaseUrl}${currentStory.imageUrl}',
+                AppConfig.buildMediaUrl(currentStory.imageUrl),
                 fit: BoxFit.contain,
                 loadingBuilder: (_, child, progress) {
                   if (progress == null) return child;
@@ -197,7 +197,7 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> with Sing
                           radius: 18,
                           backgroundColor: AppColors.surfaceRaised,
                           backgroundImage: _group!.avatarUrl != null
-                              ? NetworkImage('${AppConfig.mediaBaseUrl}${_group!.avatarUrl}')
+                              ? NetworkImage(AppConfig.buildMediaUrl(_group!.avatarUrl))
                               : null,
                           child: _group!.avatarUrl == null
                               ? Text(

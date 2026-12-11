@@ -16,6 +16,7 @@ const getUserProfile = async (req, res, next) => {
       return res.status(404).json({ error: 'Sanctuary user not found.' });
     }
 
+    user.avatar_url = await storage.resolveUrl(user.avatar_url);
     return res.status(200).json({ user });
   } catch (error) {
     next(error);
@@ -56,6 +57,9 @@ const updateMyProfile = async (req, res, next) => {
       [currentUserId, currentUserId, currentUserId]
     );
 
+    if (user) {
+      user.avatar_url = await storage.resolveUrl(user.avatar_url);
+    }
     return res.status(200).json({ message: 'Profile updated.', user });
   } catch (error) {
     next(error);

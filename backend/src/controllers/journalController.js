@@ -5,22 +5,30 @@ const ALLOWED_REACTION_EMOJIS = ['😂', '❤️', '😭', '🥲', '👏'];
 
 async function attachJournalReactions(entries, currentUserId) {
   if (!entries || entries.length === 0) return entries;
-  for (const entry of entries) {
-    const countsRows = await all(
-      'SELECT reaction_type, COUNT(*) AS count FROM journal_reactions WHERE entry_id = ? GROUP BY reaction_type',
-      [entry.id]
-    );
-    const reactionCounts = {};
-    for (const row of countsRows) {
-      reactionCounts[row.reaction_type] = Number(row.count) || 0;
-    }
-    const myRow = await get(
-      'SELECT reaction_type FROM journal_reactions WHERE entry_id = ? AND user_id = ?',
-      [entry.id, currentUserId]
-    );
-    entry.reaction_counts = reactionCounts;
-    entry.user_reaction = myRow ? myRow.reaction_type : null;
-  }
+  await Promise.all(
+    entries.map(async (entry) => {
+      const [countsRows, myRow, resolvedImage, resolvedAvatar] = await Promise.all([
+        all(
+          'SELECT reaction_type, COUNT(*) AS count FROM journal_reactions WHERE entry_id = ? GROUP BY reaction_type',
+          [entry.id]
+        ),
+        get(
+          'SELECT reaction_type FROM journal_reactions WHERE entry_id = ? AND user_id = ?',
+          [entry.id, currentUserId]
+        ),
+        storage.resolveUrl(entry.image_url),
+        storage.resolveUrl(entry.author_avatar_url),
+      ]);
+      const reactionCounts = {};
+      for (const row of countsRows) {
+        reactionCounts[row.reaction_type] = Number(row.count) || 0;
+      }
+      entry.reaction_counts = reactionCounts;
+      entry.user_reaction = myRow ? myRow.reaction_type : null;
+      if (resolvedImage !== null) entry.image_url = resolvedImage;
+      if (resolvedAvatar !== null) entry.author_avatar_url = resolvedAvatar;
+    })
+  );
   return entries;
 }
 

@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/user_avatar.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../../companions/presentation/controllers/companions_controller.dart';
 import '../../../journal/presentation/controllers/journal_controller.dart';
@@ -86,42 +86,13 @@ class ProfileScreen extends ConsumerWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Avatar with soft organic border
-                        Container(
-                          width: 76,
-                          height: 76,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.borderStrong, width: 2),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(2),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceSecondary,
-                                shape: BoxShape.circle,
-                                image: user?.avatarUrl != null
-                                    ? DecorationImage(
-                                        image: NetworkImage('${AppConfig.mediaBaseUrl}${user!.avatarUrl}'),
-                                        fit: BoxFit.cover,
-                                      )
-                                    : null,
-                              ),
-                              child: user?.avatarUrl == null
-                                  ? Center(
-                                      child: Text(
-                                        user != null && user.displayName.isNotEmpty
-                                            ? user.displayName[0].toUpperCase()
-                                            : 'U',
-                                        style: AppTypography.displaySmall.copyWith(
-                                          fontSize: 28,
-                                          color: AppColors.textPrimary,
-                                        ),
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                          ),
+                        // Avatar with safe URL resolution, loading, and fallback
+                        UserAvatar(
+                          avatarUrl: user?.avatarUrl,
+                          displayName: user?.displayName ?? 'U',
+                          radius: 36,
+                          showBorder: true,
+                          onTap: () => context.push('/profile-setup'),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -188,23 +159,26 @@ class ProfileScreen extends ConsumerWidget {
                     Container(height: 0.5, color: AppColors.border),
                     const SizedBox(height: 14),
 
-                    // Stats: Diary entries, Memories, Circle
+                    // Stats: Diary entries, Memories, Circle (clickable)
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _StatColumn(
                           label: 'DIARY PAGES',
                           value: '$journalCount',
+                          onTap: () => context.go('/home'),
                         ),
                         Container(width: 1, height: 28, color: AppColors.border),
                         _StatColumn(
                           label: 'MEMORIES',
                           value: '$memoriesCount',
+                          onTap: () => context.go('/memories'),
                         ),
                         Container(width: 1, height: 28, color: AppColors.border),
                         _StatColumn(
                           label: 'CIRCLE',
                           value: '$friendsCount',
+                          onTap: () => context.go('/friends'),
                         ),
                       ],
                     ),
@@ -301,17 +275,27 @@ class ProfileScreen extends ConsumerWidget {
 class _StatColumn extends StatelessWidget {
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
-  const _StatColumn({required this.label, required this.value});
+  const _StatColumn({required this.label, required this.value, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(value, style: AppTypography.displaySmall.copyWith(fontSize: 20, color: AppColors.textPrimary)),
-        const SizedBox(height: 2),
-        Text(label, style: AppTypography.monoMeta.copyWith(fontSize: 9, letterSpacing: 0.8)),
-      ],
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Column(
+        children: [
+          Text(value, style: AppTypography.displaySmall.copyWith(fontSize: 20, color: AppColors.textPrimary)),
+          const SizedBox(height: 2),
+          Text(label, style: AppTypography.monoMeta.copyWith(fontSize: 9, letterSpacing: 0.8)),
+        ],
+      ),
+    );
+    if (onTap == null) return content;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: content,
     );
   }
 }

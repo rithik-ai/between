@@ -47,12 +47,72 @@ class LocalStorageProvider {
       try { fs.unlinkSync(fullPath); } catch (_) {}
     }
   }
+
+  async resolveUrl(url) {
+    return url || null;
+  }
 }
 
 class SupabaseStorageProvider {
   constructor(url, serviceKey) {
     this.url = url.replace(/\/$/, '');
     this.key = serviceKey;
+    this._signedUrlCache = new Map();
+  }
+
+  _extractBucketAndPath(url) {
+    if (!url || typeof url !== 'string') return null;
+    if (!url.startsWith(this.url)) return null;
+    const match = url.match(/\/storage\/v1\/object\/(?:public\/|sign\/)?([^/?#]+)\/([^?#]+)/);
+    if (!match) return null;
+    return { bucket: match[1], objectPath: decodeURIComponent(match[2]) };
+  }
+
+  async _createSignedUrl(bucket, objectPath, expiresIn = 3600) {
+    const cacheKey = `${bucket}/${objectPath}`;
+    const cached = this._signedUrlCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.signedUrl;
+    }
+
+    try {
+      const signEndpoint = `${this.url}/storage/v1/object/sign/${bucket}/${objectPath}`;
+      const res = await fetch(signEndpoint, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.key}`,
+          'apikey': this.key,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ expiresIn }),
+      });
+
+      if (!res.ok) return null;
+      const data = await res.json();
+      const rawSigned = data.signedURL || data.signedUrl;
+      if (!rawSigned) return null;
+
+      const signedUrl = rawSigned.startsWith('http')
+        ? rawSigned
+        : `${this.url}/storage/v1${rawSigned.startsWith('/') ? '' : '/'}${rawSigned}`;
+
+      // Cache for 50 minutes when expiresIn is 60 minutes
+      this._signedUrlCache.set(cacheKey, {
+        signedUrl,
+        expiresAt: Date.now() + Math.max(expiresIn - 600, 60) * 1000,
+      });
+      return signedUrl;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async resolveUrl(url) {
+    if (!url) return null;
+    const parsed = this._extractBucketAndPath(url);
+    if (!parsed) return url;
+    const signed = await this._createSignedUrl(parsed.bucket, parsed.objectPath);
+    return signed || url;
   }
 
   async saveFile(file, category = 'media') {
@@ -84,10 +144,12 @@ class SupabaseStorageProvider {
       return local.saveFile({ ...file, buffer: fileBuffer }, category);
     }
 
-    const fileUrl = `${this.url}/storage/v1/object/public/${bucket}/${filename}`;
+    const canonicalUrl = `${this.url}/storage/v1/object/public/${bucket}/${filename}`;
+    const resolvedUrl = await this._createSignedUrl(bucket, filename) || canonicalUrl;
     return {
       filename,
-      url: fileUrl,
+      url: canonicalUrl,
+      resolvedUrl,
       mediaType: extension === '.mp4' || extension === '.mov' ? 'video' : 'image',
     };
   }
@@ -95,7 +157,20 @@ class SupabaseStorageProvider {
   async deleteFile(url) {
     if (!url) return;
     try {
-      const parts = url.split('/');
+      const parsed = this._extractBucketAndPath(url);
+      if (parsed) {
+        this._signedUrlCache.delete(`${parsed.bucket}/${parsed.objectPath}`);
+        await fetch(`${this.url}/storage/v1/object/${parsed.bucket}/${parsed.objectPath}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${this.key}`,
+            'apikey': this.key,
+          },
+        });
+        return;
+      }
+      const cleanUrl = url.split('?')[0];
+      const parts = cleanUrl.split('/');
       const filename = parts.pop();
       const bucket = parts.pop();
       await fetch(`${this.url}/storage/v1/object/${bucket}/${filename}`, {

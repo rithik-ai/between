@@ -8,6 +8,7 @@ import '../../features/authentication/presentation/screens/login_screen.dart';
 import '../../features/authentication/presentation/screens/profile_setup_screen.dart';
 import '../../features/authentication/presentation/screens/register_screen.dart';
 import '../../features/authentication/presentation/screens/welcome_screen.dart';
+import '../../features/companions/presentation/screens/companion_detail_screen.dart';
 import '../../features/friends/presentation/screens/friends_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/journal/presentation/screens/journal_create_screen.dart';
@@ -183,6 +184,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationsScreen(),
+      ),
+
+      // Friend / Circle User Profile
+      GoRoute(
+        path: '/users/:id',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+          return CompanionDetailScreen(companionId: id);
+        },
       ),
 
       // Settings

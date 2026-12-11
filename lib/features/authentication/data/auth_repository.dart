@@ -57,9 +57,11 @@ class AuthRepository {
     return user;
   }
 
-  Future<UserModel?> getCurrentUser() async {
+  Future<String?> getToken() => _client.getToken();
+
+  Future<UserModel?> verifyCurrentUser() async {
     final token = await _client.getToken();
-    if (token == null) {
+    if (token == null || token.isEmpty) {
       await _clearLocalUser();
       return null;
     }
@@ -70,17 +72,22 @@ class AuthRepository {
       await _saveLocalUser(user);
       return user;
     } catch (e) {
-      // If unauthorized (token invalid/expired), clear token and local cache
-      if (e.toString().contains('401') || e.toString().contains('Authentication required') || e.toString().contains('Unauthorized')) {
+      // Only clear session if backend explicitly rejects the token (401 Unauthorized)
+      final msg = e.toString();
+      if (msg.contains('401') ||
+          msg.contains('Authentication required') ||
+          msg.contains('Unauthorized') ||
+          msg.contains('Invalid or expired token')) {
         await _client.setToken(null);
         await _clearLocalUser();
         return null;
       }
-      // If other error (e.g. temporary network offline), use local cached user
-      final cached = await getLocalUser();
-      return cached;
+      // On network outage / server cold start, keep cached session alive
+      return getLocalUser();
     }
   }
+
+  Future<UserModel?> getCurrentUser() => verifyCurrentUser();
 
   Future<void> _clearLocalUser() async {
     try {

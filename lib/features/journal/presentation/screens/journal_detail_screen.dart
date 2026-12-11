@@ -7,6 +7,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/user_avatar.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../controllers/journal_controller.dart';
 
@@ -120,6 +121,26 @@ class JournalDetailScreen extends ConsumerWidget {
                       ),
                   ],
                 ),
+                if (!isOwner) ...[
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: () => context.push('/users/${entry.userId}'),
+                    child: Row(
+                      children: [
+                        UserAvatar(
+                          avatarUrl: entry.authorAvatarUrl,
+                          displayName: entry.authorDisplayName ?? entry.authorUsername ?? 'Friend',
+                          radius: 15,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          entry.authorDisplayName ?? entry.authorUsername ?? 'Friend',
+                          style: AppTypography.titleSmall.copyWith(fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Text(
                   entry.title,

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/user_avatar.dart';
 import '../../../../shared/models/companion_model.dart';
 import '../../../../shared/models/user_model.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
@@ -331,34 +332,34 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> with SingleTicker
                               ),
                               child: Row(
                                 children: [
-                                  CircleAvatar(
+                                  UserAvatar(
+                                    avatarUrl: user.avatarUrl,
+                                    displayName: user.displayName,
                                     radius: 22,
-                                    backgroundColor: AppColors.surfaceRaised,
-                                    backgroundImage: user.avatarUrl != null
-                                        ? NetworkImage('${AppConfig.mediaBaseUrl}${user.avatarUrl}')
-                                        : null,
-                                    child: user.avatarUrl == null
-                                        ? Text(
-                                            user.displayName.isNotEmpty ? user.displayName[0].toUpperCase() : '?',
-                                            style: AppTypography.titleSmall.copyWith(color: AppColors.accent),
-                                          )
-                                        : null,
+                                    onTap: isMe
+                                        ? () => context.go('/profile')
+                                        : () => context.push('/users/${user.id}'),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(user.displayName, style: AppTypography.titleSmall),
-                                        Text('@${user.username}', style: AppTypography.monoMeta.copyWith(fontSize: 11)),
-                                        if (user.bio != null && user.bio!.isNotEmpty)
-                                          Text(
-                                            user.bio!,
-                                            style: AppTypography.bodySmall.copyWith(fontSize: 12, color: AppColors.textSecondary),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                      ],
+                                    child: GestureDetector(
+                                      onTap: isMe
+                                          ? () => context.go('/profile')
+                                          : () => context.push('/users/${user.id}'),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(user.displayName, style: AppTypography.titleSmall),
+                                          Text('@${user.username}', style: AppTypography.monoMeta.copyWith(fontSize: 11)),
+                                          if (user.bio != null && user.bio!.isNotEmpty)
+                                            Text(
+                                              user.bio!,
+                                              style: AppTypography.bodySmall.copyWith(fontSize: 12, color: AppColors.textSecondary),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                   if (!isMe)
@@ -421,27 +422,23 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> with SingleTicker
                               ),
                               child: Row(
                                 children: [
-                                  CircleAvatar(
+                                  UserAvatar(
+                                    avatarUrl: u.avatarUrl,
+                                    displayName: u.displayName,
                                     radius: 22,
-                                    backgroundColor: AppColors.surfaceRaised,
-                                    backgroundImage: u.avatarUrl != null
-                                        ? NetworkImage('${AppConfig.mediaBaseUrl}${u.avatarUrl}')
-                                        : null,
-                                    child: u.avatarUrl == null
-                                        ? Text(
-                                            u.displayName.isNotEmpty ? u.displayName[0].toUpperCase() : '?',
-                                            style: AppTypography.titleSmall.copyWith(color: AppColors.accent),
-                                          )
-                                        : null,
+                                    onTap: () => context.push('/users/${u.id}'),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(u.displayName, style: AppTypography.titleSmall),
-                                        Text('@${u.username}', style: AppTypography.monoMeta.copyWith(fontSize: 11)),
-                                      ],
+                                    child: GestureDetector(
+                                      onTap: () => context.push('/users/${u.id}'),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(u.displayName, style: AppTypography.titleSmall),
+                                          Text('@${u.username}', style: AppTypography.monoMeta.copyWith(fontSize: 11)),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                   PopupMenuButton<String>(
@@ -527,27 +524,23 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> with SingleTicker
                               ),
                               child: Row(
                                 children: [
-                                  CircleAvatar(
+                                  UserAvatar(
+                                    avatarUrl: sender.avatarUrl,
+                                    displayName: sender.displayName,
                                     radius: 22,
-                                    backgroundColor: AppColors.surfaceRaised,
-                                    backgroundImage: sender.avatarUrl != null
-                                        ? NetworkImage('${AppConfig.mediaBaseUrl}${sender.avatarUrl}')
-                                        : null,
-                                    child: sender.avatarUrl == null
-                                        ? Text(
-                                            sender.displayName.isNotEmpty ? sender.displayName[0].toUpperCase() : '?',
-                                            style: AppTypography.titleSmall.copyWith(color: AppColors.accent),
-                                          )
-                                        : null,
+                                    onTap: () => context.push('/users/${sender.id}'),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(sender.displayName, style: AppTypography.titleSmall),
-                                        Text('@${sender.username}', style: AppTypography.monoMeta.copyWith(fontSize: 11)),
-                                      ],
+                                    child: GestureDetector(
+                                      onTap: () => context.push('/users/${sender.id}'),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(sender.displayName, style: AppTypography.titleSmall),
+                                          Text('@${sender.username}', style: AppTypography.monoMeta.copyWith(fontSize: 11)),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                   IconButton(
@@ -608,27 +601,23 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> with SingleTicker
                               ),
                               child: Row(
                                 children: [
-                                  CircleAvatar(
+                                  UserAvatar(
+                                    avatarUrl: receiver.avatarUrl,
+                                    displayName: receiver.displayName,
                                     radius: 22,
-                                    backgroundColor: AppColors.surfaceRaised,
-                                    backgroundImage: receiver.avatarUrl != null
-                                        ? NetworkImage('${AppConfig.mediaBaseUrl}${receiver.avatarUrl}')
-                                        : null,
-                                    child: receiver.avatarUrl == null
-                                        ? Text(
-                                            receiver.displayName.isNotEmpty ? receiver.displayName[0].toUpperCase() : '?',
-                                            style: AppTypography.titleSmall.copyWith(color: AppColors.accent),
-                                          )
-                                        : null,
+                                    onTap: () => context.push('/users/${receiver.id}'),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(receiver.displayName, style: AppTypography.titleSmall),
-                                        Text('@${receiver.username} • Pending', style: AppTypography.monoMeta.copyWith(fontSize: 11, color: AppColors.accent)),
-                                      ],
+                                    child: GestureDetector(
+                                      onTap: () => context.push('/users/${receiver.id}'),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(receiver.displayName, style: AppTypography.titleSmall),
+                                          Text('@${receiver.username} • Pending', style: AppTypography.monoMeta.copyWith(fontSize: 11, color: AppColors.accent)),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                   TextButton(

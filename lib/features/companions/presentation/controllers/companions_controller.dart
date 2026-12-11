@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/network/api_provider.dart';
 import '../../../../shared/models/companion_model.dart';
 import '../../../../shared/models/memory_model.dart';
 import '../../../../shared/models/user_model.dart';
@@ -27,6 +28,13 @@ final companionSharedMemoriesProvider =
     FutureProvider.family.autoDispose<List<MemoryModel>, int>((ref, companionId) async {
   final repo = ref.watch(companionsRepositoryProvider);
   return repo.getSharedMemoriesWithCompanion(companionId);
+});
+
+final userProfileProvider =
+    FutureProvider.family.autoDispose<UserModel, int>((ref, userId) async {
+  final client = ref.watch(apiClientProvider);
+  final response = await client.get('users/$userId');
+  return UserModel.fromJson(response['user'] as Map<String, dynamic>);
 });
 
 class CompanionsNotifier extends StateNotifier<AsyncValue<void>> {

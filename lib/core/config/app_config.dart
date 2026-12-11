@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 class AppConfig {
@@ -52,7 +51,7 @@ class AppConfig {
     return 'https://between-h7rj.onrender.com/download/app.apk';
   }
 
-  /// Builds a complete media URL handling relative paths, absolute URLs, and cloud object keys
+  /// Builds a complete media URL handling relative paths, local /uploads paths, absolute URLs, and cloud keys
   static String buildMediaUrl(String? path) {
     if (path == null || path.trim().isEmpty) return '';
     final trimmed = path.trim();
@@ -60,6 +59,21 @@ class AppConfig {
       return trimmed;
     }
     final cleanPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    // Local fallback uploads are served by the Express backend on Render, NOT Supabase
+    if (cleanPath.startsWith('/uploads/')) {
+      if (kIsWeb) {
+        final origin = Uri.base.origin;
+        if (origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1')) {
+          return '$origin$cleanPath';
+        }
+      }
+      final base = _prodApiUrl.isNotEmpty ? _prodApiUrl : _defaultCloudUrl;
+      final cleanBase = base.endsWith('/') ? base.substring(0, base.length - 1) : base;
+      final hostBase = cleanBase.endsWith('/api')
+          ? cleanBase.substring(0, cleanBase.length - 4)
+          : cleanBase;
+      return '$hostBase$cleanPath';
+    }
     return '$mediaBaseUrl$cleanPath';
   }
 }

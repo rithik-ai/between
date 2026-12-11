@@ -9,6 +9,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/user_avatar.dart';
 import '../../../../shared/models/journal_entry_model.dart';
 import '../../../../shared/models/memory_model.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
@@ -415,7 +416,7 @@ class HomeScreen extends ConsumerWidget {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: Image.network(
-                        '${AppConfig.mediaBaseUrl}${memoryToShow.media.first.url}',
+                        AppConfig.buildMediaUrl(memoryToShow.media.first.url),
                         width: 72,
                         height: 72,
                         fit: BoxFit.cover,
@@ -683,35 +684,36 @@ class HomeScreen extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          CircleAvatar(
-                            radius: 14,
+                          UserAvatar(
+                            avatarUrl: entry.authorAvatarUrl,
+                            displayName: authorName,
+                            radius: 15,
                             backgroundColor: AppColors.surfaceSecondary,
-                            backgroundImage: (entry.authorAvatarUrl != null && entry.authorAvatarUrl!.isNotEmpty)
-                                ? NetworkImage(AppConfig.buildMediaUrl(entry.authorAvatarUrl))
-                                : null,
-                            child: (entry.authorAvatarUrl == null || entry.authorAvatarUrl!.isEmpty)
-                                ? Text(
-                                    authorName.isNotEmpty ? authorName[0].toUpperCase() : '?',
-                                    style: AppTypography.caption.copyWith(fontWeight: FontWeight.w700),
-                                  )
-                                : null,
+                            onTap: isMe
+                                ? () => context.go('/profile')
+                                : () => context.push('/users/${entry.userId}'),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  authorName,
-                                  style: AppTypography.titleSmall.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
-                                ),
-                                Text(
-                                  isMe
-                                      ? (entry.sharingType == 'selected' ? 'Shared with selected' : 'Shared with circle')
-                                      : 'Shared with circle • ${DateFormat("MMM d, h:mm a").format(entry.entryDate)}',
-                                  style: AppTypography.caption.copyWith(color: AppColors.textTertiary, fontSize: 10),
-                                ),
-                              ],
+                            child: GestureDetector(
+                              onTap: isMe
+                                  ? () => context.go('/profile')
+                                  : () => context.push('/users/${entry.userId}'),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    authorName,
+                                    style: AppTypography.titleSmall.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+                                  ),
+                                  Text(
+                                    isMe
+                                        ? (entry.sharingType == 'selected' ? 'Shared with selected' : 'Shared with circle')
+                                        : 'Shared with circle • ${DateFormat("MMM d, h:mm a").format(entry.entryDate)}',
+                                    style: AppTypography.caption.copyWith(color: AppColors.textTertiary, fontSize: 10),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           if (entry.mood != null)

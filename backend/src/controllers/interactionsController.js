@@ -1,4 +1,5 @@
 const { get, all, run } = require('../config/database');
+const storage = require('../config/storage');
 
 const getComments = async (req, res, next) => {
   try {
@@ -12,7 +13,11 @@ const getComments = async (req, res, next) => {
       [memoryId]
     );
 
-    return res.status(200).json({ comments });
+    const resolvedComments = await Promise.all(
+      comments.map(async (c) => ({ ...c, avatar_url: await storage.resolveUrl(c.avatar_url) }))
+    );
+
+    return res.status(200).json({ comments: resolvedComments });
   } catch (error) {
     next(error);
   }
@@ -56,6 +61,10 @@ const addComment = async (req, res, next) => {
        WHERE c.id = ?`,
       [result.lastID]
     );
+
+    if (comment) {
+      comment.avatar_url = await storage.resolveUrl(comment.avatar_url);
+    }
 
     // Notify memory owner if different user
     if (memory.user_id !== currentUserId) {

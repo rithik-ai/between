@@ -465,7 +465,7 @@ class _JournalCreateScreenState extends ConsumerState<JournalCreateScreen> {
                         ? (kIsWeb
                             ? Image.network(_selectedImage.path, height: 220, width: double.infinity, fit: BoxFit.cover)
                             : Image.file(File(_selectedImage.path), height: 220, width: double.infinity, fit: BoxFit.cover))
-                        : Image.network('${AppConfig.mediaBaseUrl}$_existingImageUrl', height: 220, width: double.infinity, fit: BoxFit.cover),
+                        : Image.network(AppConfig.buildMediaUrl(_existingImageUrl), height: 220, width: double.infinity, fit: BoxFit.cover),
                   ),
                   Positioned(
                     top: 8,

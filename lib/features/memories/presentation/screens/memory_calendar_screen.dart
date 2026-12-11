@@ -282,7 +282,7 @@ class _MemoryCalendarScreenState extends ConsumerState<MemoryCalendarScreen> {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: Image.network(
-                          '${AppConfig.mediaBaseUrl}${m.media.first.url}',
+                          AppConfig.buildMediaUrl(m.media.first.url),
                           width: 50,
                           height: 50,
                           fit: BoxFit.cover,

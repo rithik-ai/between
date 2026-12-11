@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { get, run } = require('../config/database');
+const storage = require('../config/storage');
 const { generateToken } = require('../utils/jwt');
 
 const register = async (req, res, next) => {
@@ -87,6 +88,7 @@ const login = async (req, res, next) => {
     }
 
     delete user.password_hash;
+    user.avatar_url = await storage.resolveUrl(user.avatar_url);
     const token = generateToken({ userId: user.id });
 
     return res.status(200).json({
@@ -110,6 +112,9 @@ const getMe = async (req, res, next) => {
       [userId, userId, userId]
     );
 
+    if (user) {
+      user.avatar_url = await storage.resolveUrl(user.avatar_url);
+    }
     return res.status(200).json({ user });
   } catch (error) {
     next(error);
