@@ -226,9 +226,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                             children: [
                               const Icon(LucideIcons.shieldCheck, size: 14, color: AppColors.accentSecondary),
                               const SizedBox(width: 6),
-                              Text(
-                                'Private by default • No algorithms • No vanity metrics',
-                                style: AppTypography.monoMeta.copyWith(fontSize: 11),
+                              Flexible(
+                                child: Text(
+                                  'Private by default • No algorithms • No vanity metrics',
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.monoMeta.copyWith(fontSize: 11),
+                                ),
                               ),
                             ],
                           ),
