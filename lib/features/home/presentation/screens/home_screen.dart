@@ -236,38 +236,65 @@ class HomeScreen extends ConsumerWidget {
               // ── Circle Shared Thoughts (Prominently visible when friends share) ──
               _buildSharedThoughtsSection(context, ref, sharedThoughtsAsync, user?.id),
 
-              // ── Recent Diary Entries (Chronological) ────────────────────────
+              // ── Recent Diary Entries (Last 24 Hours Only; older live in History) ──
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Recent Diary Pages', style: AppTypography.titleLarge),
-                  GestureDetector(
-                    onTap: () => context.push('/journal/create'),
-                    child: Text(
-                      '+ New Page',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.accentSecondary,
-                        fontWeight: FontWeight.w600,
+                  Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () => context.push('/journal'),
+                        child: Text(
+                          'History',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 14),
+                      GestureDetector(
+                        onTap: () => context.push('/journal/create'),
+                        child: Text(
+                          '+ New Page',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.accentSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
               const SizedBox(height: 12),
               journalAsync.when(
                 data: (entries) {
-                  if (entries.isEmpty) {
+                  final cutoff = DateTime.now().subtract(const Duration(hours: 24));
+                  final recentEntries = entries
+                      .where((e) => e.createdAt.isAfter(cutoff))
+                      .toList();
+
+                  if (recentEntries.isEmpty) {
                     return AppCard(
+                      onTap: entries.isNotEmpty ? () => context.push('/journal') : null,
                       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
                       child: Center(
                         child: Column(
                           children: [
                             const Icon(LucideIcons.feather, size: 28, color: AppColors.textTertiary),
                             const SizedBox(height: 8),
-                            Text('Your diary is quiet', style: AppTypography.titleSmall),
+                            Text(
+                              entries.isEmpty ? 'Your diary is quiet' : 'No pages in the last 24 hours',
+                              style: AppTypography.titleSmall,
+                            ),
                             const SizedBox(height: 4),
                             Text(
-                              'Write your first thoughts to begin your personal volume.',
+                              entries.isEmpty
+                                  ? 'Write your first thoughts to begin your personal volume.'
+                                  : 'Older diary pages are safely stored in History. Tap to view.',
+                              textAlign: TextAlign.center,
                               style: AppTypography.bodySmall,
                             ),
                           ],
@@ -277,7 +304,7 @@ class HomeScreen extends ConsumerWidget {
                   }
 
                   return Column(
-                    children: entries.take(3).map((entry) => _buildJournalCard(context, entry as JournalEntryModel)).toList(),
+                    children: recentEntries.take(3).map((entry) => _buildJournalCard(context, entry)).toList(),
                   );
                 },
                 loading: () => const Center(

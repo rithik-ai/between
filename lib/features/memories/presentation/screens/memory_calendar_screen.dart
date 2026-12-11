@@ -8,9 +8,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_empty_state.dart';
-import '../../../../shared/models/journal_entry_model.dart';
 import '../../../../shared/models/memory_model.dart';
-import '../../../journal/presentation/controllers/journal_controller.dart';
+import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../controllers/memories_controller.dart';
 
 class MemoryCalendarScreen extends ConsumerStatefulWidget {
@@ -27,7 +26,7 @@ class _MemoryCalendarScreenState extends ConsumerState<MemoryCalendarScreen> {
   @override
   Widget build(BuildContext context) {
     final memoriesAsync = ref.watch(memoriesListProvider);
-    final journalAsync = ref.watch(journalListProvider);
+    final currentUserId = ref.watch(authStateProvider).value?.id;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -85,8 +84,8 @@ class _MemoryCalendarScreenState extends ConsumerState<MemoryCalendarScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  // Day grid
-                  _buildCalendarGrid(memoriesAsync, journalAsync),
+                  // Day grid (Memories only)
+                  _buildCalendarGrid(memoriesAsync, currentUserId),
                 ],
               ),
             ),
@@ -104,7 +103,7 @@ class _MemoryCalendarScreenState extends ConsumerState<MemoryCalendarScreen> {
             ),
             const SizedBox(height: 12),
 
-            _buildDayEntries(memoriesAsync, journalAsync),
+            _buildDayEntries(memoriesAsync, currentUserId),
             const SizedBox(height: 40),
           ],
         ),
@@ -114,14 +113,15 @@ class _MemoryCalendarScreenState extends ConsumerState<MemoryCalendarScreen> {
 
   Widget _buildCalendarGrid(
     AsyncValue<List<MemoryModel>> memoriesAsync,
-    AsyncValue<List<JournalEntryModel>> journalAsync,
+    int? currentUserId,
   ) {
     final daysInMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0).day;
     final firstWeekday = DateTime(_focusedMonth.year, _focusedMonth.month, 1).weekday; // 1 = Monday
     final offset = firstWeekday - 1;
 
-    final memories = memoriesAsync.value ?? [];
-    final journals = journalAsync.value ?? [];
+    final memories = (memoriesAsync.value ?? [])
+        .where((m) => currentUserId == null || m.userId == currentUserId)
+        .toList();
 
     // Weekday headers
     const weekDays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -166,11 +166,6 @@ class _MemoryCalendarScreenState extends ConsumerState<MemoryCalendarScreen> {
                 m.memoryDate.month == date.month &&
                 m.memoryDate.day == date.day);
 
-            final hasJournal = journals.any((j) =>
-                j.entryDate.year == date.year &&
-                j.entryDate.month == date.month &&
-                j.entryDate.day == date.day);
-
             return GestureDetector(
               onTap: () => setState(() => _selectedDay = date),
               child: Container(
@@ -192,7 +187,7 @@ class _MemoryCalendarScreenState extends ConsumerState<MemoryCalendarScreen> {
                         fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                       ),
                     ),
-                    if (hasMemory || hasJournal)
+                    if (hasMemory)
                       Container(
                         margin: const EdgeInsets.only(top: 2),
                         width: 4,
@@ -214,19 +209,17 @@ class _MemoryCalendarScreenState extends ConsumerState<MemoryCalendarScreen> {
 
   Widget _buildDayEntries(
     AsyncValue<List<MemoryModel>> memoriesAsync,
-    AsyncValue<List<JournalEntryModel>> journalAsync,
+    int? currentUserId,
   ) {
-    final memories = (memoriesAsync.value ?? []).where((m) =>
-        m.memoryDate.year == _selectedDay.year &&
-        m.memoryDate.month == _selectedDay.month &&
-        m.memoryDate.day == _selectedDay.day).toList();
+    final memories = (memoriesAsync.value ?? [])
+        .where((m) =>
+            (currentUserId == null || m.userId == currentUserId) &&
+            m.memoryDate.year == _selectedDay.year &&
+            m.memoryDate.month == _selectedDay.month &&
+            m.memoryDate.day == _selectedDay.day)
+        .toList();
 
-    final journals = (journalAsync.value ?? []).where((j) =>
-        j.entryDate.year == _selectedDay.year &&
-        j.entryDate.month == _selectedDay.month &&
-        j.entryDate.day == _selectedDay.day).toList();
-
-    if (memories.isEmpty && journals.isEmpty) {
+    if (memories.isEmpty) {
       return AppCard(
         padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
         child: Center(
@@ -234,9 +227,9 @@ class _MemoryCalendarScreenState extends ConsumerState<MemoryCalendarScreen> {
             children: [
               const Icon(LucideIcons.calendarX, size: 24, color: AppColors.textTertiary),
               const SizedBox(height: 8),
-              Text('No entries on this day', style: AppTypography.titleSmall),
+              Text('No memories on this day', style: AppTypography.titleSmall),
               const SizedBox(height: 4),
-              Text('Tap the + button to record a memory or diary reflection for this date.',
+              Text('Preserve a memory on this date to see it on your calendar.',
                   textAlign: TextAlign.center, style: AppTypography.bodySmall),
             ],
           ),
@@ -247,30 +240,6 @@ class _MemoryCalendarScreenState extends ConsumerState<MemoryCalendarScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ...journals.map((j) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: AppCard(
-                onTap: () => context.push('/journal/${j.id}'),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('DIARY ENTRY', style: AppTypography.monoMeta.copyWith(fontSize: 10, color: AppColors.accentSecondary)),
-                        if (j.mood != null)
-                          Text(j.mood!, style: AppTypography.monoMeta.copyWith(fontSize: 10)),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(j.title, style: AppTypography.titleSmall.copyWith(fontSize: 15)),
-                    const SizedBox(height: 4),
-                    Text(j.content, style: AppTypography.diaryText.copyWith(fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis),
-                  ],
-                ),
-              ),
-            )),
         ...memories.map((m) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: AppCard(

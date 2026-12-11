@@ -13,6 +13,7 @@ import '../../features/friends/presentation/screens/friends_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/journal/presentation/screens/journal_create_screen.dart';
 import '../../features/journal/presentation/screens/journal_detail_screen.dart';
+import '../../features/journal/presentation/screens/journal_screen.dart';
 import '../../features/memories/presentation/screens/memories_screen.dart';
 import '../../features/memories/presentation/screens/memory_calendar_screen.dart';
 import '../../features/memories/presentation/screens/memory_create_screen.dart';
@@ -147,7 +148,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-      // Diary Writing & Detail Routes
+      // Diary Writing, History & Detail Routes
+      GoRoute(
+        path: '/journal',
+        builder: (context, state) => const JournalScreen(),
+      ),
       GoRoute(
         path: '/journal/create',
         builder: (context, state) => const JournalCreateScreen(),

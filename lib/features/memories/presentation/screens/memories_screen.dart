@@ -95,16 +95,20 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> with SingleTick
   }
 
   Widget _buildMyMemoriesView(AsyncValue<List<MemoryModel>> memoriesAsync) {
+    final currentUserId = ref.watch(authStateProvider).value?.id;
     return RefreshIndicator(
       color: AppColors.accent,
       onRefresh: () async => ref.invalidate(memoriesListProvider),
       child: memoriesAsync.when(
-        data: (memories) {
+        data: (allMemories) {
+          final memories = allMemories
+              .where((m) => currentUserId == null || m.userId == currentUserId)
+              .toList();
           if (memories.isEmpty) {
             return AppEmptyState(
               icon: LucideIcons.archive,
               title: 'Your timeline is empty',
-              description: 'Preserve your photographs, stories, and thoughts into your memory archive.',
+              description: 'Preserve your photographs and stories into your memory archive.',
               actionText: 'Preserve First Memory',
               onAction: () => context.push('/memories/create'),
             );
@@ -166,11 +170,10 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> with SingleTick
       color: AppColors.accent,
       onRefresh: () async {
         ref.invalidate(memoriesListProvider);
-        ref.invalidate(sharedWithMeThoughtsProvider);
       },
       child: Builder(
         builder: (context) {
-          if (sharedThoughtsAsync.isLoading && !sharedThoughtsAsync.hasValue) {
+          if (memoriesAsync.isLoading && !memoriesAsync.hasValue) {
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
@@ -179,44 +182,21 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> with SingleTick
             );
           }
 
-          final sharedMemories = (memoriesAsync.value ?? []).where((m) => m.visibility != 'private').toList();
-          final sharedThoughts = sharedThoughtsAsync.value ?? [];
+          final sharedMemories = (memoriesAsync.value ?? [])
+              .where((m) => m.visibility != 'private' && (user == null || m.userId != user.id))
+              .toList();
 
-          if (sharedMemories.isEmpty && sharedThoughts.isEmpty) {
+          if (sharedMemories.isEmpty) {
             return const AppEmptyState(
               icon: LucideIcons.users,
-              title: 'No shared moments yet',
-              description: 'When you or friends in your circle share thoughts or memories, they will appear quietly here.',
+              title: 'No shared memories yet',
+              description: 'When friends in your circle share memories, they will appear quietly here.',
             );
           }
 
           return ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            children: [
-              if (sharedThoughts.isNotEmpty) ...[
-                Row(
-                  children: [
-                    const Icon(LucideIcons.feather, size: 15, color: AppColors.accentSecondary),
-                    const SizedBox(width: 8),
-                    Text('Shared Thoughts & Reflections', style: AppTypography.titleMedium),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                ...sharedThoughts.map((t) => _buildSharedThoughtCard(t, user?.id)),
-                const SizedBox(height: 20),
-              ],
-              if (sharedMemories.isNotEmpty) ...[
-                Row(
-                  children: [
-                    const Icon(LucideIcons.camera, size: 15, color: AppColors.accentSecondary),
-                    const SizedBox(width: 8),
-                    Text('Shared Memories', style: AppTypography.titleMedium),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                ...sharedMemories.map((m) => _buildTimelineItem(m)),
-              ],
-            ],
+            children: sharedMemories.map((m) => _buildTimelineItem(m)).toList(),
           );
         },
       ),

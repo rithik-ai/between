@@ -193,8 +193,8 @@ class ProfileScreen extends ConsumerWidget {
               _buildSectionTile(
                 icon: LucideIcons.bookOpen,
                 title: 'Diary Archives',
-                subtitle: 'All personal journal reflections and thoughts',
-                onTap: () => context.go('/home'),
+                subtitle: 'All personal journal reflections and history',
+                onTap: () => context.push('/journal'),
               ),
               const SizedBox(height: 8),
               _buildSectionTile(
