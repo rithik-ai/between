@@ -59,4 +59,16 @@ class CompanionsRepository {
     final list = response['memories'] as List? ?? [];
     return list.map((json) => MemoryModel.fromJson(json as Map<String, dynamic>)).toList();
   }
+
+  Future<List<({UserModel user, String relationshipStatus})>> getUserCircle(int userId) async {
+    final response = await _client.get('companions/$userId/circle');
+    final list = response['circle'] as List? ?? [];
+    return list.map((item) {
+      final map = item as Map<String, dynamic>;
+      return (
+        user: UserModel.fromJson(map),
+        relationshipStatus: (map['relationship_status'] ?? 'none').toString(),
+      );
+    }).toList();
+  }
 }

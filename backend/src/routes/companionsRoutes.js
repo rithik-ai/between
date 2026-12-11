@@ -15,5 +15,6 @@ router.delete('/:id', companionsController.removeCompanion);
 
 router.get('/search', companionsController.searchUsers);
 router.get('/:id/memories', companionsController.getSharedMemories);
+router.get('/:id/circle', companionsController.getUserCircle);
 
 module.exports = router;

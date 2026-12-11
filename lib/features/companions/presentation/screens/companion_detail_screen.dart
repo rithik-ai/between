@@ -163,7 +163,20 @@ class CompanionDetailScreen extends ConsumerWidget {
                             ),
                             Container(width: 1, height: 28, color: AppColors.border),
                             InkWell(
-                              onTap: () => context.go('/friends'),
+                              onTap: () {
+                                if (isSelf) {
+                                  context.go('/friends');
+                                } else if (isFriend) {
+                                  _showUserCircleSheet(context, ref, profile.id, profile.displayName);
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Connect with ${profile.displayName} first to see their circle.'),
+                                      backgroundColor: AppColors.surfaceRaised,
+                                    ),
+                                  );
+                                }
+                              },
                               borderRadius: BorderRadius.circular(8),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -174,9 +187,18 @@ class CompanionDetailScreen extends ConsumerWidget {
                                       style: AppTypography.displaySmall.copyWith(fontSize: 20),
                                     ),
                                     const SizedBox(height: 2),
-                                    Text(
-                                      'CIRCLE',
-                                      style: AppTypography.monoMeta.copyWith(fontSize: 9, letterSpacing: 0.8),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'CIRCLE',
+                                          style: AppTypography.monoMeta.copyWith(fontSize: 9, letterSpacing: 0.8),
+                                        ),
+                                        if (isFriend || isSelf) ...[
+                                          const SizedBox(width: 3),
+                                          const Icon(LucideIcons.chevronRight, size: 10, color: AppColors.accent),
+                                        ],
+                                      ],
                                     ),
                                   ],
                                 ),
@@ -184,6 +206,46 @@ class CompanionDetailScreen extends ConsumerWidget {
                             ),
                           ],
                         ),
+                        if (!isFriend && !isSelf) ...[
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              icon: const Icon(LucideIcons.userPlus, size: 16, color: AppColors.accent),
+                              label: Text(
+                                'Send Friend Request',
+                                style: AppTypography.button.copyWith(color: AppColors.accent, fontSize: 13),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: AppColors.accent),
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              onPressed: () async {
+                                try {
+                                  await ref.read(companionsNotifierProvider.notifier).sendRequest(profile.username);
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Friend request sent to @${profile.username}'),
+                                        backgroundColor: AppColors.success,
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(e.toString().replaceAll('Exception: ', '')),
+                                        backgroundColor: AppColors.error,
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -309,5 +371,260 @@ class CompanionDetailScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  void _showUserCircleSheet(
+    BuildContext context,
+    WidgetRef ref,
+    int targetUserId,
+    String displayName,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceSecondary,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => _UserCircleSheet(
+        targetUserId: targetUserId,
+        ownerDisplayName: displayName,
+      ),
+    );
+  }
+}
+
+class _UserCircleSheet extends ConsumerStatefulWidget {
+  final int targetUserId;
+  final String ownerDisplayName;
+
+  const _UserCircleSheet({
+    required this.targetUserId,
+    required this.ownerDisplayName,
+  });
+
+  @override
+  ConsumerState<_UserCircleSheet> createState() => _UserCircleSheetState();
+}
+
+class _UserCircleSheetState extends ConsumerState<_UserCircleSheet> {
+  final Map<int, String> _localStatusOverrides = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final circleAsync = ref.watch(userCircleProvider(widget.targetUserId));
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.6,
+      maxChildSize: 0.88,
+      minChildSize: 0.4,
+      expand: false,
+      builder: (_, scrollController) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderStrong,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      "${widget.ownerDisplayName}'s Circle",
+                      style: AppTypography.titleLarge,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(LucideIcons.x, size: 20),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Friends connected with ${widget.ownerDisplayName}. Tap anyone to view or send a request.',
+                style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: circleAsync.when(
+                  data: (members) {
+                    if (members.isEmpty) {
+                      return const AppEmptyState(
+                        icon: LucideIcons.users,
+                        title: 'Circle is empty',
+                        description: 'No friends in this circle yet.',
+                      );
+                    }
+                    return ListView.separated(
+                      controller: scrollController,
+                      itemCount: members.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (_, index) {
+                        final item = members[index];
+                        final u = item.user;
+                        final status = _localStatusOverrides[u.id] ?? item.relationshipStatus;
+
+                        return Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.card,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Row(
+                            children: [
+                              UserAvatar(
+                                avatarUrl: u.avatarUrl,
+                                displayName: u.displayName,
+                                radius: 20,
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  if (status == 'self') {
+                                    context.go('/profile');
+                                  } else {
+                                    context.push('/users/${u.id}');
+                                  }
+                                },
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () {
+                                    Navigator.pop(context);
+                                    if (status == 'self') {
+                                      context.go('/profile');
+                                    } else {
+                                      context.push('/users/${u.id}');
+                                    }
+                                  },
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(u.displayName, style: AppTypography.titleSmall),
+                                      Text(
+                                        '@${u.username}',
+                                        style: AppTypography.monoMeta.copyWith(fontSize: 11),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _buildActionBadge(u.id, u.username, status),
+                            ],
+                          ),
+                        );
+                      },
+                    );
+                  },
+                  loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
+                  error: (e, _) => Center(child: Text('Error loading circle: $e')),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildActionBadge(int userId, String username, String status) {
+    switch (status) {
+      case 'self':
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSecondary,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text('You', style: AppTypography.monoMeta.copyWith(fontSize: 11)),
+        );
+      case 'friend':
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.success.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(LucideIcons.check, size: 12, color: AppColors.success),
+              const SizedBox(width: 4),
+              Text('Friends', style: AppTypography.monoMeta.copyWith(fontSize: 11, color: AppColors.success)),
+            ],
+          ),
+        );
+      case 'request_sent':
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.accent.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text('Requested', style: AppTypography.monoMeta.copyWith(fontSize: 11, color: AppColors.accent)),
+        );
+      case 'request_received':
+        return TextButton(
+          onPressed: () {
+            Navigator.pop(context);
+            context.go('/friends');
+          },
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            minimumSize: Size.zero,
+          ),
+          child: Text('Respond', style: AppTypography.monoMeta.copyWith(fontSize: 11, color: AppColors.accent)),
+        );
+      default:
+        return OutlinedButton.icon(
+          icon: const Icon(LucideIcons.userPlus, size: 13, color: AppColors.accent),
+          label: Text('Add', style: AppTypography.monoMeta.copyWith(fontSize: 11, color: AppColors.accent, fontWeight: FontWeight.w600)),
+          style: OutlinedButton.styleFrom(
+            side: const BorderSide(color: AppColors.accent),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            minimumSize: Size.zero,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          onPressed: () async {
+            setState(() => _localStatusOverrides[userId] = 'request_sent');
+            try {
+              await ref.read(companionsNotifierProvider.notifier).sendRequest(username);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Friend request sent to @$username'),
+                    backgroundColor: AppColors.success,
+                  ),
+                );
+              }
+            } catch (e) {
+              if (mounted) {
+                setState(() => _localStatusOverrides.remove(userId));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(e.toString().replaceAll('Exception: ', '')),
+                    backgroundColor: AppColors.error,
+                  ),
+                );
+              }
+            }
+          },
+        );
+    }
   }
 }

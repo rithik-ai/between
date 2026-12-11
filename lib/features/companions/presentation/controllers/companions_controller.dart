@@ -37,6 +37,12 @@ final userProfileProvider =
   return UserModel.fromJson(response['user'] as Map<String, dynamic>);
 });
 
+final userCircleProvider = FutureProvider.family
+    .autoDispose<List<({UserModel user, String relationshipStatus})>, int>((ref, userId) async {
+  final repo = ref.watch(companionsRepositoryProvider);
+  return repo.getUserCircle(userId);
+});
+
 class CompanionsNotifier extends StateNotifier<AsyncValue<void>> {
   final CompanionsRepository _repo;
   final Ref _ref;

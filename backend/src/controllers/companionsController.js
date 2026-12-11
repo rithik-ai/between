@@ -323,6 +323,76 @@ const cancelRequest = async (req, res, next) => {
   }
 };
 
+const getUserCircle = async (req, res, next) => {
+  try {
+    const currentUserId = req.user.id;
+    const targetUserId = Number(req.params.id);
+
+    if (targetUserId !== currentUserId) {
+      const isCompanion = await get(
+        'SELECT id FROM companions WHERE user_id = ? AND companion_id = ?',
+        [currentUserId, targetUserId]
+      );
+      if (!isCompanion) {
+        return res.status(403).json({ error: 'Connect with this user first to view their circle.' });
+      }
+    }
+
+    const rows = await all(
+      `SELECT u.id, u.username, u.display_name, u.bio, u.avatar_url, u.created_at
+       FROM companions c
+       JOIN users u ON c.companion_id = u.id
+       WHERE c.user_id = ?
+       ORDER BY u.display_name ASC`,
+      [targetUserId]
+    );
+
+    const myCompanions = await all(
+      'SELECT companion_id FROM companions WHERE user_id = ?',
+      [currentUserId]
+    );
+    const myFriendIds = new Set(myCompanions.map((r) => Number(r.companion_id)));
+
+    const pendingReqs = await all(
+      `SELECT sender_id, receiver_id FROM companion_requests
+       WHERE status = 'pending' AND (sender_id = ? OR receiver_id = ?)`,
+      [currentUserId, currentUserId]
+    );
+    const sentToIds = new Set(
+      pendingReqs.filter((r) => Number(r.sender_id) === currentUserId).map((r) => Number(r.receiver_id))
+    );
+    const receivedFromIds = new Set(
+      pendingReqs.filter((r) => Number(r.receiver_id) === currentUserId).map((r) => Number(r.sender_id))
+    );
+
+    const circle = await Promise.all(
+      rows.map(async (u) => {
+        const uid = Number(u.id);
+        let relationship_status = 'none';
+        if (uid === currentUserId) {
+          relationship_status = 'self';
+        } else if (myFriendIds.has(uid)) {
+          relationship_status = 'friend';
+        } else if (sentToIds.has(uid)) {
+          relationship_status = 'request_sent';
+        } else if (receivedFromIds.has(uid)) {
+          relationship_status = 'request_received';
+        }
+
+        return {
+          ...u,
+          avatar_url: await storage.resolveUrl(u.avatar_url),
+          relationship_status,
+        };
+      })
+    );
+
+    return res.status(200).json({ circle });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   cancelRequest,
   getCompanions,
@@ -333,4 +403,5 @@ module.exports = {
   removeCompanion,
   searchUsers,
   getSharedMemories,
+  getUserCircle,
 };
