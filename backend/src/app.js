@@ -85,7 +85,20 @@ app.use('/api/stories', storiesRoutes);
 // Flutter Web Application Static Serving & SPA Fallback for iPhone / Safari / Desktop
 const webDir = path.join(__dirname, '../public');
 if (fs.existsSync(webDir)) {
-  app.use(express.static(webDir));
+  app.use(express.static(webDir, {
+    setHeaders: (res, filePath) => {
+      if (
+        filePath.endsWith('index.html') ||
+        filePath.endsWith('flutter_bootstrap.js') ||
+        filePath.endsWith('flutter_service_worker.js') ||
+        filePath.endsWith('main.dart.js')
+      ) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      }
+    },
+  }));
 
   // SPA fallback for all web client routes (e.g. /welcome, /login, /home, /memories)
   app.get('*', (req, res, next) => {
@@ -94,6 +107,9 @@ if (fs.existsSync(webDir)) {
     }
     const indexPath = path.join(webDir, 'index.html');
     if (fs.existsSync(indexPath)) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
       return res.sendFile(indexPath);
     }
     return next();

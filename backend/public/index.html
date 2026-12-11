@@ -1,28 +1,17 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="/">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <meta name="description" content="Between Us • by Rithik - A quiet place for loud thoughts.">
+  <meta name="theme-color" content="#F8F5EF">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Between Us">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
@@ -31,16 +20,127 @@
 
   <title>Between Us • by Rithik</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #F8F5EF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #bu-loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #F8F5EF;
+      color: #40382F;
+      z-index: 9999;
+      transition: opacity 0.25s ease;
+    }
+    #bu-loader img {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(64, 56, 47, 0.08);
+    }
+    #bu-loader h1 {
+      font-size: 20px;
+      font-weight: 600;
+      margin: 0 0 6px 0;
+      letter-spacing: -0.2px;
+    }
+    #bu-loader p {
+      font-size: 13px;
+      color: #918477;
+      margin: 0 0 22px 0;
+    }
+    .bu-spinner {
+      width: 22px;
+      height: 22px;
+      border: 2.5px solid #E5DED3;
+      border-top-color: #8F967B;
+      border-radius: 50%;
+      animation: bu-spin 0.8s linear infinite;
+    }
+    @keyframes bu-spin {
+      to { transform: rotate(360deg); }
+    }
+    #bu-error {
+      display: none;
+      margin-top: 18px;
+      text-align: center;
+      font-size: 12px;
+      color: #BA6B64;
+      padding: 0 24px;
+    }
+    #bu-error button {
+      margin-top: 10px;
+      padding: 8px 18px;
+      background: #8F967B;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+
+  <script>
+    // Clear stale Flutter service workers & caches so returning users never see a blank screen
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for (var i = 0; i < registrations.length; i++) {
+          registrations[i].unregister();
+        }
+      }).catch(function() {});
+    }
+    if ('caches' in window) {
+      caches.keys().then(function(names) {
+        for (var i = 0; i < names.length; i++) {
+          if (names[i].indexOf('flutter') !== -1) {
+            caches.delete(names[i]);
+          }
+        }
+      }).catch(function() {});
+    }
+  </script>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div id="bu-loader">
+    <img src="icons/Icon-192.png" alt="Between Us" />
+    <h1>Between Us</h1>
+    <p>Opening your quiet sanctuary...</p>
+    <div class="bu-spinner"></div>
+    <div id="bu-error">
+      Taking longer than usual to load.
+      <br />
+      <button onclick="window.location.reload(true)">Tap to Reload</button>
+    </div>
+  </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loader = document.getElementById('bu-loader');
+      if (loader) {
+        loader.style.opacity = '0';
+        setTimeout(function () { loader.remove(); }, 260);
+      }
+    });
+    // Show reload button if first frame hasn't arrived after 18s
+    setTimeout(function () {
+      var err = document.getElementById('bu-error');
+      var loader = document.getElementById('bu-loader');
+      if (loader && err) {
+        err.style.display = 'block';
+      }
+    }, 18000);
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

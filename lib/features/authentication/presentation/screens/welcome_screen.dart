@@ -48,38 +48,52 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ── Header / Top Nav ──────────────────────────────────────
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    // ── Header / Top Nav (responsive for mobile & desktop) ───
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      runSpacing: 10,
                       children: [
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.border),
-                                image: const DecorationImage(
-                                  image: AssetImage('assets/icon/app_logo.png'),
-                                  fit: BoxFit.cover,
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Image.asset(
+                                'assets/icon/app_logo.png',
+                                width: 38,
+                                height: 38,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surfaceSecondary,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                  child: const Icon(LucideIcons.heart, size: 18, color: AppColors.accent),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 10),
                             Text(
                               'Between Us',
                               style: AppTypography.displaySmall.copyWith(
-                                fontSize: 20,
+                                fontSize: 19,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
                               ),
                             ),
                           ],
                         ),
-                        Row(
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 6,
+                          runSpacing: 6,
                           children: [
-                            if (kIsWeb) ...[
+                            if (kIsWeb)
                               TextButton.icon(
                                 icon: const Icon(LucideIcons.download, size: 14, color: AppColors.accent),
                                 label: Text(
@@ -95,25 +109,23 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                   mode: LaunchMode.externalApplication,
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                            ],
                             TextButton(
                               onPressed: () => context.push('/login'),
                               child: Text(
                                 'Sign In',
                                 style: AppTypography.button.copyWith(
-                                  fontSize: 14,
+                                  fontSize: 13,
                                   color: AppColors.textPrimary,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            AppButton(
-                              text: 'Get Started',
-                              onPressed: () => context.push('/register'),
-                              variant: AppButtonVariant.primary,
-                              height: 38,
-                            ),
+                            if (isDesktop)
+                              AppButton(
+                                text: 'Get Started',
+                                onPressed: () => context.push('/register'),
+                                variant: AppButtonVariant.primary,
+                                height: 38,
+                              ),
                           ],
                         ),
                       ],
